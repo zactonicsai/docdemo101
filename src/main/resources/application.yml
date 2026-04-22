@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: legal-doc-processor
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+  thymeleaf:
+    cache: false
+
+server:
+  port: 8080
+
+aws:
+  endpoint: ${AWS_ENDPOINT:http://localhost:4566}
+  region: ${AWS_REGION:us-east-1}
+  accessKey: ${AWS_ACCESS_KEY_ID:test}
+  secretKey: ${AWS_SECRET_ACCESS_KEY:test}
+  s3:
+    bucket: ${S3_BUCKET:legal-documents}
+  sqs:
+    queueName: ${SQS_QUEUE:legal-doc-processing-queue}
+
+temporal:
+  host: ${TEMPORAL_HOST:localhost:7233}
+  namespace: default
+  taskQueue: legal-doc-task-queue
+
+elasticsearch:
+  host: ${ELASTICSEARCH_HOST:localhost}
+  port: ${ELASTICSEARCH_PORT:9200}
+  indexName: legal-documents
+
+# OCR (Tesseract via Tess4J). OcrService fails soft if the native library or
+# language packs are missing — set ocr.enabled=false to skip entirely.
+ocr:
+  enabled: ${OCR_ENABLED:true}
+  language: ${OCR_LANGUAGE:eng}
+  # Leave datapath blank to use Tess4J's bundled tessdata or $TESSDATA_PREFIX.
+  # On Ubuntu with `apt install tesseract-ocr tesseract-ocr-eng` this is
+  # typically /usr/share/tesseract-ocr/4.00/tessdata or similar.
+  datapath: ${TESSDATA_PREFIX:}
+  min-image-bytes: ${OCR_MIN_IMAGE_BYTES:2048}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.example.legaldoc: DEBUG
+    io.temporal: INFO
+    software.amazon.awssdk: WARN

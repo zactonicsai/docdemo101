@@ -1,0 +1,2506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Legal Document Processor — An Engineer's Tutorial</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css" rel="stylesheet">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup.min.js"></script>
+
+<style>
+  :root {
+    --paper:    #f7f2e7;
+    --paper-2:  #efe8d6;
+    --ink:      #1a1814;
+    --ink-2:    #3d3830;
+    --muted:    #7a7265;
+    --rule:     #d9cfb8;
+    --accent:   #b8482a;   /* terracotta */
+    --accent-2: #1e3a5f;   /* ink blue   */
+    --callout:  #f3e9cf;
+    --warn:     #7a3d1d;
+    --good:     #2f5d3a;
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Source Serif 4', Georgia, serif;
+    font-size: 17px;
+    line-height: 1.65;
+    font-feature-settings: "ss01", "onum";
+  }
+  h1, h2, h3, h4 { font-family: 'Fraunces', Georgia, serif; letter-spacing: -0.01em; }
+  h1 { font-weight: 800; }
+  h2 { font-weight: 600; }
+  code, pre, .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+  /* Section numbering in the margins */
+  .section-num {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 400;
+    font-style: italic;
+    color: var(--accent);
+    font-variant-numeric: oldstyle-nums;
+  }
+
+  /* Chapter headers */
+  .chapter-header {
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 0.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .chapter-kicker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  /* Paper rules */
+  hr.rule {
+    border: none;
+    border-top: 1px solid var(--rule);
+    margin: 3rem 0;
+  }
+  hr.rule-thick {
+    border: none;
+    border-top: 2px solid var(--ink);
+    margin: 2rem 0 1.5rem;
+  }
+
+  /* Code blocks — custom Prism colors, book-like */
+  pre[class*="language-"] {
+    background: #fffdf5 !important;
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    padding: 1rem 1.2rem !important;
+    border-radius: 2px !important;
+    font-size: 13.5px;
+    line-height: 1.55;
+    overflow-x: auto;
+    margin: 1rem 0 !important;
+    position: relative;
+  }
+  pre[class*="language-"] .file-label {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
+    text-transform: uppercase;
+  }
+  code[class*="language-"] { color: var(--ink); }
+  .token.comment, .token.prolog, .token.doctype, .token.cdata { color: #887c63; font-style: italic; }
+  .token.keyword, .token.selector, .token.important, .token.atrule { color: var(--accent); font-weight: 600; }
+  .token.string, .token.char, .token.attr-value { color: var(--good); }
+  .token.class-name, .token.function, .token.builtin { color: var(--accent-2); }
+  .token.number, .token.boolean, .token.constant { color: #7a3d1d; }
+  .token.operator, .token.punctuation { color: var(--ink-2); }
+  .token.annotation, .token.decorator { color: #6b2e8a; font-weight: 600; }
+
+  /* Inline code */
+  :not(pre) > code {
+    background: var(--paper-2);
+    border: 1px solid var(--rule);
+    padding: 0.05rem 0.35rem;
+    border-radius: 2px;
+    font-size: 0.88em;
+    color: var(--ink);
+  }
+
+  /* Line-by-line annotation block */
+  .walk {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 0;
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    margin: 1.5rem 0;
+    background: #fffdf5;
+  }
+  .walk > .walk-code {
+    border-right: 1px solid var(--rule);
+  }
+  .walk > .walk-code pre[class*="language-"] {
+    border: none !important;
+    border-left: none !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    padding: 1rem 1.2rem !important;
+  }
+  .walk > .walk-note {
+    padding: 1rem 1.2rem;
+    font-size: 0.95rem;
+    background: var(--paper);
+  }
+  .walk > .walk-note h5 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.35rem;
+  }
+  @media (max-width: 900px) {
+    .walk { grid-template-columns: 1fr; }
+    .walk > .walk-code { border-right: none; border-bottom: 1px solid var(--rule); }
+  }
+
+  /* Callout boxes */
+  .callout {
+    background: var(--callout);
+    border-left: 3px solid var(--accent);
+    padding: 1rem 1.2rem;
+    margin: 1.2rem 0;
+    border-radius: 0 2px 2px 0;
+  }
+  .callout-warn {
+    background: #fbeedb;
+    border-left-color: var(--warn);
+  }
+  .callout-good {
+    background: #e9f0e6;
+    border-left-color: var(--good);
+  }
+  .callout-kicker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--warn);
+    display: block;
+    margin-bottom: 0.3rem;
+  }
+  .callout-good .callout-kicker { color: var(--good); }
+  .callout .callout-kicker { color: var(--accent); }
+
+  /* Definition box */
+  .defbox {
+    background: #fffdf5;
+    border: 1px solid var(--rule);
+    padding: 0.8rem 1rem;
+    margin: 1rem 0;
+    font-size: 0.95rem;
+  }
+  .defbox .defterm {
+    font-family: 'Fraunces', Georgia, serif;
+    font-style: italic;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  /* SVG figures */
+  figure.diagram {
+    margin: 2rem 0;
+    text-align: center;
+  }
+  figure.diagram svg {
+    max-width: 100%;
+    height: auto;
+    background: #fffdf5;
+    border: 1px solid var(--rule);
+    padding: 1rem;
+    border-radius: 2px;
+  }
+  figure.diagram figcaption {
+    font-family: 'Fraunces', Georgia, serif;
+    font-style: italic;
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-top: 0.6rem;
+  }
+  figure.diagram .cap-num {
+    color: var(--accent);
+    font-weight: 600;
+    margin-right: 0.3rem;
+  }
+
+  /* TOC sidebar */
+  .toc {
+    position: sticky;
+    top: 2rem;
+    max-height: calc(100vh - 4rem);
+    overflow-y: auto;
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+  .toc ol { list-style: none; padding: 0; counter-reset: toc; }
+  .toc li { padding: 0.15rem 0; counter-increment: toc; }
+  .toc li::before {
+    content: "§" counter(toc) ".";
+    color: var(--accent);
+    font-family: 'Fraunces', Georgia, serif;
+    font-style: italic;
+    margin-right: 0.4rem;
+  }
+  .toc a { color: var(--ink-2); text-decoration: none; }
+  .toc a:hover { color: var(--accent); }
+  .toc-kicker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+    display: block;
+  }
+
+  /* Links */
+  a { color: var(--accent-2); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  a:hover { color: var(--accent); }
+
+  /* Lists in prose */
+  .prose-list { padding-left: 1.3rem; }
+  .prose-list li { margin-bottom: 0.3rem; }
+  .prose-list li::marker { color: var(--accent); }
+
+  /* Tables */
+  table.booktable {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    font-size: 0.92rem;
+  }
+  table.booktable th, table.booktable td {
+    text-align: left;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  table.booktable th {
+    border-bottom: 2px solid var(--ink);
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  table.booktable tr:last-child td { border-bottom: 2px solid var(--ink); }
+
+  /* Small detail blocks for best-practices / security */
+  .bp-item, .sec-item {
+    border-left: 2px solid var(--rule);
+    padding: 0.4rem 0 0.4rem 1rem;
+    margin: 0.8rem 0;
+  }
+  .bp-num, .sec-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--accent);
+    margin-right: 0.5rem;
+    font-weight: 600;
+  }
+  .sec-num { color: var(--warn); }
+
+  /* Header ornaments */
+  .ornament {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    color: var(--accent);
+    margin: 2.5rem 0 2rem;
+  }
+  .ornament::before, .ornament::after {
+    content: "";
+    height: 1px;
+    flex: 1;
+    background: var(--rule);
+    max-width: 80px;
+  }
+
+  /* Figure-caption lines like "FIGURE 3.1" */
+  .figlabel {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  /* small-caps helper */
+  .sc { font-variant: small-caps; letter-spacing: 0.05em; }
+</style>
+</head>
+
+<body>
+<!-- PART 1 ENDS -->
+<!-- ============= COVER ============= -->
+<header class="max-w-6xl mx-auto px-6 pt-16 pb-8">
+  <p class="chapter-kicker">Engineering Handbook · Vol. 1</p>
+  <h1 class="text-5xl md:text-6xl leading-tight mt-3 mb-6" style="color: var(--ink);">
+    Legal Document<br>
+    <span style="color: var(--accent);">Processor</span>,<br>
+    <span style="font-style: italic; font-weight: 400;">an engineer's tutorial.</span>
+  </h1>
+  <p class="text-lg max-w-2xl" style="color: var(--ink-2);">
+    A complete, line-by-line code review of the upload pipeline —
+    Spring Boot, Temporal, Elasticsearch, Tesseract — written for someone
+    reading the codebase for the first time. Diagrams, definitions, and
+    the subtle reasons behind every annotation.
+  </p>
+  <div class="ornament">
+    <svg width="32" height="16" viewBox="0 0 32 16" fill="none">
+      <path d="M0 8 L12 8 M20 8 L32 8 M16 2 L16 14 M13 5 L19 11 M13 11 L19 5"
+            stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+    </svg>
+  </div>
+</header>
+
+<hr class="rule">
+
+<!-- ============= MAIN 2-COL LAYOUT ============= -->
+<div class="max-w-6xl mx-auto px-6 pb-24 grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-10">
+
+<!-- ============= TOC ============= -->
+<aside class="toc hidden lg:block">
+  <span class="toc-kicker">Contents</span>
+  <ol>
+    <li><a href="#ch1">The project, in one paragraph</a></li>
+    <li><a href="#ch2">System architecture</a></li>
+    <li><a href="#ch3">Data flow: click to index</a></li>
+    <li><a href="#ch4">Project layout</a></li>
+    <li><a href="#ch5">Java fundamentals</a></li>
+    <li><a href="#ch6">Spring Boot 101</a></li>
+    <li><a href="#ch7">Temporal 101</a></li>
+    <li><a href="#ch8">Code review: UploadController</a></li>
+    <li><a href="#ch9">Code review: the Workflow</a></li>
+    <li><a href="#ch10">Code review: PdfPageExtractor</a></li>
+    <li><a href="#ch11">Code review: the ES bug</a></li>
+    <li><a href="#ch12">Code review: OcrService</a></li>
+    <li><a href="#ch13">Frontend: app.js &amp; HTML</a></li>
+    <li><a href="#ch14">Tailwind, decoded</a></li>
+    <li><a href="#ch15">Best practices</a></li>
+    <li><a href="#ch16">Security issues</a></li>
+  </ol>
+</aside>
+
+<main>
+
+<!-- ============= CHAPTER 1 ============= -->
+<section id="ch1" class="mb-20">
+  <div class="chapter-header">
+    <p class="chapter-kicker">Chapter One</p>
+    <h2 class="text-3xl"><span class="section-num">§1</span> The project, in one paragraph.</h2>
+  </div>
+
+  <p class="mb-4">
+    <strong>Legal Document Processor</strong> accepts uploaded case files — PDFs, Word
+    documents, scanned images — extracts their text one page at a time, runs
+    OCR on any embedded images, scores each document against a fixed list of
+    legal keywords, and indexes the result into Elasticsearch so investigators
+    can search the archive. The original file sits in S3; everything
+    else — the per-page text, the extracted images, the OCR sidecars, the
+    reassembly manifest — lives in an S3 <em>tmp</em> prefix alongside it.
+  </p>
+
+  <p class="mb-4">
+    The whole pipeline is driven by <strong>Temporal</strong>, a workflow engine that
+    makes long-running, multi-step jobs crash-proof by recording every
+    intermediate result. Three separate Temporal workers divide the work:
+    one orchestrates, one extracts pages, one runs OCR. The rest of the
+    infrastructure is familiar: a Spring Boot web service, AWS S3 for
+    blob storage, AWS SQS as a simple inbox, Elasticsearch for search,
+    and a thin Tailwind-powered web UI.
+  </p>
+
+  <div class="callout">
+    <span class="callout-kicker">How to read this document</span>
+    Every code example is annotated side-by-side. The <strong>left column is
+    the real code from the repository</strong>; the right column explains what
+    each fragment does, what its keywords mean, and why the author
+    chose that shape. You can skim the code and only stop at the notes
+    that sound unfamiliar.
+  </div>
+</section>
+
+<!-- ============= CHAPTER 2 — ARCHITECTURE ============= -->
+<section id="ch2" class="mb-20">
+  <div class="chapter-header">
+    <p class="chapter-kicker">Chapter Two</p>
+    <h2 class="text-3xl"><span class="section-num">§2</span> System architecture.</h2>
+  </div>
+
+  <p class="mb-4">
+    Nine components, five of them external processes that the app talks to
+    over the network. The app itself is a single Spring Boot JVM. Everything
+    marked <span class="sc">LocalStack</span> in the diagram is a stand-in for the real AWS service
+    during local development — LocalStack emulates S3 and SQS on port
+    <code>4566</code>.
+  </p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 900 500" xmlns="http://www.w3.org/2000/svg">
+      <!-- defs -->
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5"
+                markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#1a1814"/>
+        </marker>
+        <pattern id="diag" patternUnits="userSpaceOnUse" width="6" height="6">
+          <path d="M 0 6 L 6 0" stroke="#d9cfb8" stroke-width="0.6"/>
+        </pattern>
+      </defs>
+
+      <!-- Browser -->
+      <g>
+        <rect x="30" y="210" width="140" height="80" rx="3" fill="#fffdf5" stroke="#1a1814" stroke-width="1.5"/>
+        <text x="100" y="238" text-anchor="middle" font-family="Fraunces" font-size="16" font-weight="600">Browser</text>
+        <text x="100" y="260" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#7a7265">index.html</text>
+        <text x="100" y="275" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#7a7265">app.js</text>
+      </g>
+
+      <!-- Spring Boot (central) -->
+      <g>
+        <rect x="310" y="170" width="280" height="160" rx="3" fill="#fffdf5" stroke="#b8482a" stroke-width="2"/>
+        <rect x="310" y="170" width="280" height="22" rx="3" fill="#b8482a"/>
+        <text x="450" y="186" text-anchor="middle" font-family="JetBrains Mono" font-size="11"
+              fill="#fffdf5" letter-spacing="0.1em">SPRING BOOT JVM</text>
+        <text x="450" y="214" text-anchor="middle" font-family="Fraunces" font-size="14" font-weight="600">Controllers · Services · 3× Temporal Workers</text>
+
+        <!-- mini tiles inside -->
+        <g font-family="JetBrains Mono" font-size="10" fill="#3d3830">
+          <rect x="325" y="230" width="80" height="28" fill="#efe8d6" stroke="#d9cfb8"/>
+          <text x="365" y="248" text-anchor="middle">Upload</text>
+          <rect x="415" y="230" width="80" height="28" fill="#efe8d6" stroke="#d9cfb8"/>
+          <text x="455" y="248" text-anchor="middle">Search</text>
+          <rect x="505" y="230" width="75" height="28" fill="#efe8d6" stroke="#d9cfb8"/>
+          <text x="542" y="248" text-anchor="middle">Health</text>
+          <rect x="325" y="265" width="255" height="48" fill="url(#diag)" stroke="#d9cfb8"/>
+          <text x="452" y="284" text-anchor="middle" font-size="11" fill="#1a1814">Orchestration worker</text>
+          <text x="452" y="300" text-anchor="middle" font-size="11" fill="#1a1814">Page worker · OCR worker</text>
+        </g>
+      </g>
+
+      <!-- S3 -->
+      <g>
+        <rect x="700" y="50" width="170" height="70" rx="3" fill="#fffdf5" stroke="#1a1814" stroke-width="1.5"/>
+        <text x="785" y="78" text-anchor="middle" font-family="Fraunces" font-size="14" font-weight="600">S3</text>
+        <text x="785" y="97" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#7a7265">original files + tmp/</text>
+      </g>
+      <!-- SQS -->
+      <g>
+        <rect x="700" y="145" width="170" height="70" rx="3" fill="#fffdf5" stroke="#1a1814" stroke-width="1.5"/>
+        <text x="785" y="173" text-anchor="middle" font-family="Fraunces" font-size="14" font-weight="600">SQS</text>
+        <text x="785" y="192" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#7a7265">document-processing-queue</text>
+      </g>
+      <!-- Temporal -->
+      <g>
+        <rect x="700" y="240" width="170" height="70" rx="3" fill="#fffdf5" stroke="#1a1814" stroke-width="1.5"/>
+        <text x="785" y="268" text-anchor="middle" font-family="Fraunces" font-size="14" font-weight="600">Temporal</text>
+        <text x="785" y="287" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#7a7265">task queues · history</text>
+      </g>
+      <!-- Elasticsearch -->
+      <g>
+        <rect x="700" y="335" width="170" height="70" rx="3" fill="#fffdf5" stroke="#1a1814" stroke-width="1.5"/>
+        <text x="785" y="363" text-anchor="middle" font-family="Fraunces" font-size="14" font-weight="600">Elasticsearch</text>
+        <text x="785" y="382" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#7a7265">legal-documents index</text>
+      </g>
+      <!-- Tesseract -->
+      <g>
+        <rect x="700" y="430" width="170" height="50" rx="3" fill="#fffdf5" stroke="#1a1814" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <text x="785" y="450" text-anchor="middle" font-family="Fraunces" font-size="13" font-style="italic" font-weight="600">Tesseract (native)</text>
+        <text x="785" y="467" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#7a7265">libtesseract via JNA</text>
+      </g>
+
+      <!-- arrows browser <-> spring -->
+      <g fill="none" stroke="#1a1814" stroke-width="1.2" marker-end="url(#arrow)">
+        <path d="M 170 240 L 305 220"/>
+        <path d="M 305 260 L 170 270"/>
+      </g>
+      <text x="215" y="214" font-family="JetBrains Mono" font-size="9" fill="#7a7265">HTTP · WS</text>
+
+      <!-- arrows spring -> external -->
+      <g fill="none" stroke="#1a1814" stroke-width="1.2" marker-end="url(#arrow)">
+        <path d="M 590 200 L 695 95"/>
+        <path d="M 590 220 L 695 170"/>
+        <path d="M 590 250 L 695 265"/>
+        <path d="M 590 290 L 695 365"/>
+        <path d="M 625 320 L 695 445"/>
+      </g>
+
+      <!-- annotations -->
+      <g font-family="JetBrains Mono" font-size="9" fill="#7a7265">
+        <text x="625" y="138">put / get</text>
+        <text x="625" y="190">send / receive</text>
+        <text x="625" y="250">start workflow</text>
+        <text x="622" y="335">index / search</text>
+        <text x="615" y="395">doOCR()</text>
+      </g>
+    </svg>
+    <figcaption><span class="cap-num figlabel">FIG. 2.1</span> &nbsp; The nine pieces, and who talks to whom.</figcaption>
+  </figure>
+
+  <div class="defbox">
+    <span class="defterm">Why so many external services?</span>
+    Separation of concerns. S3 stores big binary files well. SQS makes uploads
+    durable — if the app crashes between the click and processing, the queue
+    still has the message. Temporal handles the actual multi-step workflow
+    and its retries. Elasticsearch is what search engines are for. Each tool
+    is good at exactly one thing; the app is mostly glue.
+  </div>
+</section>
+
+<!-- ============= CHAPTER 3 — DATA FLOW ============= -->
+<section id="ch3" class="mb-20">
+  <div class="chapter-header">
+    <p class="chapter-kicker">Chapter Three</p>
+    <h2 class="text-3xl"><span class="section-num">§3</span> Data flow, from click to indexed.</h2>
+  </div>
+
+  <p class="mb-4">
+    Follow a single PDF upload through the system. Each numbered arrow in
+    <em>Figure 3.1</em> below is one hop; the code that produces it lives in
+    the file named at the right of that row.
+  </p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 900 540" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="a2" viewBox="0 0 10 10" refX="8" refY="5"
+                markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#1a1814"/>
+        </marker>
+      </defs>
+
+      <!-- lifelines -->
+      <g font-family="Fraunces" font-size="12" font-weight="600" fill="#1a1814">
+        <text x="60"  y="30" text-anchor="middle">Browser</text>
+        <text x="220" y="30" text-anchor="middle">Controller</text>
+        <text x="380" y="30" text-anchor="middle">S3</text>
+        <text x="500" y="30" text-anchor="middle">SQS</text>
+        <text x="620" y="30" text-anchor="middle">Workflow</text>
+        <text x="760" y="30" text-anchor="middle">Page worker</text>
+        <text x="870" y="30" text-anchor="middle">ES</text>
+      </g>
+      <g stroke="#d9cfb8" stroke-width="1" stroke-dasharray="2 3">
+        <line x1="60"  y1="40" x2="60"  y2="530"/>
+        <line x1="220" y1="40" x2="220" y2="530"/>
+        <line x1="380" y1="40" x2="380" y2="530"/>
+        <line x1="500" y1="40" x2="500" y2="530"/>
+        <line x1="620" y1="40" x2="620" y2="530"/>
+        <line x1="760" y1="40" x2="760" y2="530"/>
+        <line x1="870" y1="40" x2="870" y2="530"/>
+      </g>
+
+      <!-- step helper -->
+      <!-- step 1: browser -> controller -->
+      <g fill="none" stroke="#1a1814" stroke-width="1.3" marker-end="url(#a2)">
+        <line x1="70" y1="70" x2="210" y2="70"/>
+      </g>
+      <circle cx="70" cy="70" r="10" fill="#b8482a"/>
+      <text x="70" y="74" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#fffdf5" font-weight="700">1</text>
+      <text x="140" y="62" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#3d3830">POST /api/upload (multipart)</text>
+
+      <!-- step 2: controller -> S3 -->
+      <g fill="none" stroke="#1a1814" stroke-width="1.3" marker-end="url(#a2)">
+        <line x1="230" y1="120" x2="370" y2="120"/>
+      </g>
+      <circle cx="220" cy="120" r="10" fill="#b8482a"/>
+      <text x="220" y="124" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#fffdf5" font-weight="700">2</text>
+      <text x="300" y="112" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#3d3830">PutObject {docId}/{fileName}</text>
+
+      <!-- step 3: controller -> SQS -->
+      <g fill="none" stroke="#1a1814" stroke-width="1.3" marker-end="url(#a2)">
+        <line x1="230" y1="170" x2="490" y2="170"/>
+      </g>
+      <circle cx="220" cy="170" r="10" fill="#b8482a"/>
+      <text x="220" y="174" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#fffdf5" font-weight="700">3</text>
+      <text x="360" y="162" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#3d3830">SendMessage (SqsDocumentMessage)</text>
+
+      <!-- step 4: controller -> browser (202) -->
+      <g fill="none" stroke="#7a7265" stroke-width="1.3" stroke-dasharray="4 2" marker-end="url(#a2)">
+        <line x1="210" y1="210" x2="72" y2="210"/>
+      </g>
+      <text x="140" y="202" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#7a7265">202 Accepted + documentId</text>
+
+      <!-- step 5: poller -> workflow -->
+      <g fill="none" stroke="#1a1814" stroke-width="1.3" marker-end="url(#a2)">
+        <line x1="490" y1="260" x2="610" y2="260"/>
+      </g>
+      <circle cx="500" cy="260" r="10" fill="#b8482a"/>
+      <text x="500" y="264" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#fffdf5" font-weight="700">4</text>
+      <text x="550" y="252" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#3d3830">SqsPollerService → start</text>
+
+      <!-- step 6: workflow -> S3 (plan) -->
+      <g fill="none" stroke="#1a1814" stroke-width="1.3" marker-end="url(#a2)">
+        <line x1="610" y1="310" x2="390" y2="310"/>
+      </g>
+      <circle cx="620" cy="310" r="10" fill="#b8482a"/>
+      <text x="620" y="314" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#fffdf5" font-weight="700">5</text>
+      <text x="500" y="302" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#3d3830">download → plan() → page count</text>
+
+      <!-- step 7: workflow -> page worker (fan-out) -->
+      <g fill="none" stroke="#1a1814" stroke-width="1.3" marker-end="url(#a2)">
+        <line x1="630" y1="360" x2="750" y2="360"/>
+        <line x1="630" y1="375" x2="750" y2="375"/>
+        <line x1="630" y1="390" x2="750" y2="390"/>
+      </g>
+      <circle cx="620" cy="375" r="10" fill="#b8482a"/>
+      <text x="620" y="379" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#fffdf5" font-weight="700">6</text>
+      <text x="690" y="352" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#3d3830">Async.function × pages</text>
+
+      <!-- step 8: page worker -> S3 tmp -->
+      <g fill="none" stroke="#1a1814" stroke-width="1.3" marker-end="url(#a2)">
+        <line x1="750" y1="430" x2="390" y2="430"/>
+      </g>
+      <circle cx="760" cy="430" r="10" fill="#b8482a"/>
+      <text x="760" y="434" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#fffdf5" font-weight="700">7</text>
+      <text x="560" y="422" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#3d3830">upload page-NNNN.txt + images</text>
+
+      <!-- step 9: workflow -> ES -->
+      <g fill="none" stroke="#1a1814" stroke-width="1.3" marker-end="url(#a2)">
+        <line x1="630" y1="490" x2="860" y2="490"/>
+      </g>
+      <circle cx="620" cy="490" r="10" fill="#b8482a"/>
+      <text x="620" y="494" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#fffdf5" font-weight="700">8</text>
+      <text x="745" y="482" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#3d3830">index(doc).refresh(True)</text>
+
+    </svg>
+    <figcaption><span class="cap-num figlabel">FIG. 3.1</span> &nbsp; Happy-path sequence. The browser hears back at arrow 4; steps 5–8 continue asynchronously.</figcaption>
+  </figure>
+
+  <table class="booktable">
+    <thead>
+      <tr><th>#</th><th>What happens</th><th>Code</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td>User picks a file and clicks <em>Upload</em>; browser sends a multipart POST.</td><td><code>app.js</code> (FormData)</td></tr>
+      <tr><td>2</td><td>Controller streams the bytes straight to S3 under <code>{documentId}/{fileName}</code>.</td><td><code>UploadController</code> · <code>S3Service</code></td></tr>
+      <tr><td>3</td><td>Controller enqueues a small JSON "job" message on SQS.</td><td><code>SqsService</code></td></tr>
+      <tr><td>4</td><td>Controller returns <code>202 Accepted</code> with the generated <code>documentId</code>. The user gets their screen back instantly.</td><td><code>UploadController</code></td></tr>
+      <tr><td>5</td><td>A background scheduler polls SQS every 5 seconds; when a message arrives it starts a Temporal workflow.</td><td><code>SqsPollerService</code></td></tr>
+      <tr><td>6</td><td>The workflow calls <code>planDocument</code> — re-downloads from S3, counts pages, normalizes large text to PDF.</td><td><code>DocumentActivitiesImpl</code></td></tr>
+      <tr><td>7</td><td>Workflow fans out one <code>extractAndStorePage</code> activity per page on the page-worker queue, in parallel.</td><td><code>DocumentProcessingWorkflowImpl</code></td></tr>
+      <tr><td>8</td><td>Each page worker writes text + images into S3 <code>tmp/</code>. After all pages finish, the workflow fans out OCR for pages with images, finalizes the manifest, and indexes the document into Elasticsearch.</td><td><code>PageActivitiesImpl</code> · <code>OcrActivitiesImpl</code></td></tr>
+    </tbody>
+  </table>
+</section>
+<!-- PART 2 ENDS -->
+<!-- ============= CHAPTER 4 — PROJECT LAYOUT ============= -->
+<section id="ch4" class="mb-20">
+  <div class="chapter-header">
+    <p class="chapter-kicker">Chapter Four</p>
+    <h2 class="text-3xl"><span class="section-num">§4</span> Project layout.</h2>
+  </div>
+
+  <p class="mb-4">
+    A standard Maven Java project. Source lives in <code>src/main/java</code>,
+    tests in <code>src/test/java</code>, static assets under
+    <code>src/main/resources</code>. The pieces below are the ones you'll
+    actually edit.
+  </p>
+
+<pre class="mono text-sm" style="background: #fffdf5; border: 1px solid var(--rule); padding: 1rem 1.2rem; border-radius: 2px; overflow-x: auto; line-height: 1.55;">legal-doc-processor/
+├── pom.xml                         <span style="color: var(--muted)"># Maven build file — dependencies + plugins</span>
+└── src/
+    ├── main/
+    │   ├── java/com/example/legaldoc/
+    │   │   ├── LegalDocApplication.java            <span style="color: var(--muted)"># entry point (main method)</span>
+    │   │   ├── config/
+    │   │   │   ├── AwsConfig.java                  <span style="color: var(--muted)"># S3 + SQS client beans</span>
+    │   │   │   ├── ElasticsearchConfig.java        <span style="color: var(--muted)"># ES client + Jackson fix</span>
+    │   │   │   ├── OpenApiConfig.java              <span style="color: var(--muted)"># Swagger metadata</span>
+    │   │   │   ├── TemporalConfig.java             <span style="color: var(--muted)"># 3 workers, 3 task queues</span>
+    │   │   │   └── WebSocketConfig.java            <span style="color: var(--muted)"># live health WS</span>
+    │   │   ├── controller/
+    │   │   │   ├── UploadController.java           <span style="color: var(--muted)"># POST /api/upload</span>
+    │   │   │   ├── SearchController.java           <span style="color: var(--muted)"># GET  /api/search…</span>
+    │   │   │   ├── DocumentController.java         <span style="color: var(--muted)"># GET  /api/documents/{id}/…</span>
+    │   │   │   └── HealthController.java           <span style="color: var(--muted)"># GET  /api/health/services</span>
+    │   │   ├── model/                              <span style="color: var(--muted)"># DTOs (plain data holders)</span>
+    │   │   ├── service/
+    │   │   │   ├── S3Service.java                  <span style="color: var(--muted)"># put/get/list blob helpers</span>
+    │   │   │   ├── SqsService.java
+    │   │   │   ├── SqsPollerService.java           <span style="color: var(--muted)"># @Scheduled inbox polling</span>
+    │   │   │   ├── ElasticsearchService.java       <span style="color: var(--muted)"># index / search helpers</span>
+    │   │   │   ├── TfIdfService.java               <span style="color: var(--muted)"># keyword scoring</span>
+    │   │   │   ├── PageStorageService.java         <span style="color: var(--muted)"># tmp/… layout writer</span>
+    │   │   │   ├── extract/                        <span style="color: var(--muted)"># per-page extractors</span>
+    │   │   │   │   ├── PdfPageExtractor.java
+    │   │   │   │   ├── DocxPageExtractor.java
+    │   │   │   │   ├── TextToPdfConverter.java
+    │   │   │   │   └── DocumentPageExtractor.java  <span style="color: var(--muted)"># router</span>
+    │   │   │   └── ocr/
+    │   │   │       └── OcrService.java             <span style="color: var(--muted)"># Tess4J wrapper</span>
+    │   │   └── workflow/
+    │   │       ├── DocumentProcessingWorkflow.java       <span style="color: var(--muted)"># interface</span>
+    │   │       ├── DocumentProcessingWorkflowImpl.java   <span style="color: var(--muted)"># orchestration logic</span>
+    │   │       ├── DocumentActivities.java               <span style="color: var(--muted)"># activity interfaces</span>
+    │   │       ├── DocumentActivitiesImpl.java
+    │   │       ├── PageActivities.java / …Impl
+    │   │       └── OcrActivities.java / …Impl
+    │   └── resources/
+    │       ├── application.yml                     <span style="color: var(--muted)"># config values + env defaults</span>
+    │       ├── keywords/legal-keywords.txt
+    │       └── static/
+    │           ├── index.html
+    │           └── app.js
+    └── test/java/…                                 <span style="color: var(--muted)"># mirrors main/</span>
+</pre>
+
+  <div class="defbox">
+    <span class="defterm">Maven.</span>
+    Maven is Java's build tool. It reads <code>pom.xml</code> (the Project
+    Object Model), downloads declared dependencies into <code>~/.m2</code>,
+    compiles your code, runs tests, and produces a <code>.jar</code>. The
+    commands you'll use are <code>mvn compile</code>, <code>mvn test</code>,
+    and <code>mvn spring-boot:run</code>.
+  </div>
+</section>
+
+<!-- ============= CHAPTER 5 — JAVA FUNDAMENTALS ============= -->
+<section id="ch5" class="mb-20">
+  <div class="chapter-header">
+    <p class="chapter-kicker">Chapter Five</p>
+    <h2 class="text-3xl"><span class="section-num">§5</span> The Java features you'll see everywhere.</h2>
+  </div>
+
+  <p class="mb-4">
+    The codebase uses modern Java (version 21). If you last wrote Java in
+    2015, these six patterns cover almost everything new.
+  </p>
+
+  <h3 class="text-xl mt-8 mb-2">§5.1 &nbsp; Packages &amp; imports</h3>
+  <p class="mb-2">
+    A <em>package</em> is a namespace. The folder structure and the
+    <code>package</code> declaration at the top of each file must match.
+    <code>import</code> pulls in a class from another package so you can
+    refer to it by its short name.
+  </p>
+<pre><code class="language-java">package com.example.legaldoc.service;          // this file's namespace
+
+import java.io.IOException;                     // bring in an exception type
+import org.springframework.stereotype.Service;  // bring in a Spring annotation
+import software.amazon.awssdk.services.s3.*;    // wildcard: everything in that pkg</code></pre>
+
+  <h3 class="text-xl mt-8 mb-2">§5.2 &nbsp; Annotations</h3>
+  <p class="mb-2">
+    An annotation is metadata attached to a class, method, or field. The
+    JVM doesn't do anything special with them; frameworks (Spring, Lombok,
+    Jackson, JUnit) read them at runtime or at compile time and act on
+    them. Three you'll see constantly:
+  </p>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">@Service
+@RequiredArgsConstructor
+@Slf4j
+public class S3Service {
+    private final S3Client s3Client;
+    @Value("${aws.s3.bucket}")
+    private String bucketName;
+}</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>What each @ does</h5>
+      <p><code>@Service</code> — Spring will construct one instance and manage its lifecycle. "This class exists in the container."</p>
+      <p><code>@RequiredArgsConstructor</code> — Lombok generates a constructor taking all <code>final</code> fields. Saves you writing boilerplate.</p>
+      <p><code>@Slf4j</code> — Lombok adds a <code>log</code> field you can call like <code>log.info(…)</code>.</p>
+      <p><code>@Value("${aws.s3.bucket}")</code> — Spring reads the value from <code>application.yml</code> (or an env var) at startup.</p>
+    </div>
+  </div>
+
+  <h3 class="text-xl mt-8 mb-2">§5.3 &nbsp; Dependency injection via constructor</h3>
+  <p class="mb-2">
+    Notice the <code>private final S3Client s3Client</code>. The class
+    doesn't construct the client itself — Spring hands it in. This is
+    <em>dependency injection</em>: you declare what you need; the
+    framework provides it. It makes classes easy to test because in a
+    test you can construct <code>new S3Service(mockS3Client)</code>
+    directly.
+  </p>
+
+  <h3 class="text-xl mt-8 mb-2">§5.4 &nbsp; Streams &amp; lambdas</h3>
+  <p class="mb-2">
+    <code>Stream</code> is Java's functional pipeline. You take a
+    collection, apply <code>filter</code> / <code>map</code> /
+    <code>sorted</code>, and collect the result. A <em>lambda</em>
+    — <code>x -&gt; x.getName()</code> — is an anonymous function
+    you pass as an argument.
+  </p>
+<pre><code class="language-java">List&lt;String&gt; names = docs.stream()
+    .filter(d -&gt; d.getPageCount() &gt; 10)          // keep only long ones
+    .map(DocumentMetadata::getFileName)          // method reference: same as d -&gt; d.getFileName()
+    .sorted()
+    .collect(Collectors.toList());</code></pre>
+
+  <h3 class="text-xl mt-8 mb-2">§5.5 &nbsp; try-with-resources</h3>
+  <p class="mb-2">
+    When a resource must be closed (files, streams, database connections),
+    declare it inside the parentheses of <code>try</code>. Java will call
+    <code>close()</code> automatically, even if an exception is thrown.
+    You'll see this wrapping every <code>PDDocument</code>,
+    <code>XWPFDocument</code>, <code>InputStream</code> in the codebase.
+  </p>
+<pre><code class="language-java">try (PDDocument doc = Loader.loadPDF(pdfBytes)) {
+    return doc.getNumberOfPages();
+}  // doc.close() runs here, even on error</code></pre>
+
+  <h3 class="text-xl mt-8 mb-2">§5.6 &nbsp; Lombok: <code>@Data</code>, <code>@Builder</code></h3>
+  <p class="mb-2">
+    Lombok generates the boring ceremony around "data classes" —
+    getters, setters, constructors, <code>toString</code>. You write the
+    fields, Lombok writes the rest at compile time.
+  </p>
+
+<pre><code class="language-java">@Data           // getters + setters + toString + equals + hashCode
+@Builder        // gives you DocumentMetadata.builder().documentId("x").build()
+@NoArgsConstructor
+@AllArgsConstructor
+public class DocumentMetadata {
+    private String documentId;
+    private String fileName;
+    private Integer pageCount;
+    // ... no other code needed; Lombok synthesizes everything above
+}</code></pre>
+
+  <div class="callout">
+    <span class="callout-kicker">Reading tip</span>
+    When you see <code>DocumentMetadata.builder().documentId("x").fileName("y").build()</code>,
+    you're using the <code>@Builder</code> pattern. It's the same as
+    calling a constructor, just with each field named so it's readable
+    even when there are 15 of them.
+  </div>
+</section>
+
+<!-- ============= CHAPTER 6 — SPRING BOOT ============= -->
+<section id="ch6" class="mb-20">
+  <div class="chapter-header">
+    <p class="chapter-kicker">Chapter Six</p>
+    <h2 class="text-3xl"><span class="section-num">§6</span> Spring Boot in ten minutes.</h2>
+  </div>
+
+  <p class="mb-4">
+    Spring Boot is a framework that gives you an HTTP server, a
+    dependency-injection container, and a mess of auto-configuration out
+    of the box. You write the business logic; Spring wires everything
+    together.
+  </p>
+
+  <h3 class="text-xl mt-6 mb-2">§6.1 &nbsp; The entry point</h3>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">@SpringBootApplication
+@EnableScheduling
+public class LegalDocApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(
+            LegalDocApplication.class, args);
+    }
+}</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>What starts up</h5>
+      <p><code>@SpringBootApplication</code> tells Spring: "scan this
+      package and everything below it; find all my <code>@Component</code>,
+      <code>@Service</code>, <code>@RestController</code>,
+      <code>@Configuration</code> classes; construct them; wire them
+      together."</p>
+      <p><code>@EnableScheduling</code> activates any <code>@Scheduled</code>
+      methods — we use one in <code>SqsPollerService</code>.</p>
+      <p><code>SpringApplication.run</code> starts an embedded Tomcat web
+      server, opens the HTTP port (8080 by default), and blocks
+      forever.</p>
+    </div>
+  </div>
+
+  <h3 class="text-xl mt-8 mb-2">§6.2 &nbsp; Stereotypes: <code>@Service</code>, <code>@Component</code>, <code>@RestController</code>, <code>@Configuration</code></h3>
+  <p class="mb-2">
+    All four tell Spring "manage one instance of this class." They're
+    almost interchangeable; the names exist so humans can tell at a glance
+    what a class is for:
+  </p>
+  <ul class="prose-list">
+    <li><code>@RestController</code> — handles HTTP requests; methods return
+      values that get serialized to JSON.</li>
+    <li><code>@Service</code> — business logic. Called by controllers, calls other services.</li>
+    <li><code>@Component</code> — generic catch-all when nothing else fits.</li>
+    <li><code>@Configuration</code> — contains <code>@Bean</code> methods
+      that construct third-party objects (like an <code>S3Client</code>)
+      and hand them to Spring to manage.</li>
+  </ul>
+
+  <h3 class="text-xl mt-8 mb-2">§6.3 &nbsp; <code>@Bean</code> methods</h3>
+  <p class="mb-2">
+    Some classes you need to wire up yourself because their constructors
+    take configuration. For those, you write a method marked
+    <code>@Bean</code> inside a <code>@Configuration</code> class:
+  </p>
+
+<pre><code class="language-java">@Configuration
+public class AwsConfig {
+    @Value("${aws.endpoint}")  private String endpoint;
+
+    @Bean                                       // ← this return value becomes a managed bean
+    public S3Client s3Client() {
+        return S3Client.builder()
+                .endpointOverride(URI.create(endpoint))
+                .region(Region.US_EAST_1)
+                .build();
+    }
+}</code></pre>
+
+  <p class="mb-2">
+    Now anywhere else in the app, you can inject <code>S3Client</code> by
+    simply declaring it as a constructor parameter. Spring will hand you
+    the one you built here.
+  </p>
+
+  <h3 class="text-xl mt-8 mb-2">§6.4 &nbsp; Configuration via <code>application.yml</code></h3>
+<pre><code class="language-yaml">aws:
+  endpoint: ${AWS_ENDPOINT:http://localhost:4566}
+  s3:
+    bucket: ${S3_BUCKET:legal-documents}</code></pre>
+  <p class="mb-2">
+    The <code>${NAME:default}</code> syntax means: read the environment
+    variable <code>NAME</code>; if it's not set, fall back to
+    <code>default</code>. The value is then available to any
+    <code>@Value("${aws.s3.bucket}")</code> field in your code.
+  </p>
+
+  <div class="callout callout-good">
+    <span class="callout-kicker">Mental model</span>
+    Spring is a big hashmap of instances keyed by type. You say "I need
+    an <code>S3Client</code>"; Spring looks it up and hands it to you.
+    You never write <code>new</code> for anything Spring manages.
+  </div>
+</section>
+<!-- PART 3 ENDS -->
+<!-- ============= CHAPTER 7 — TEMPORAL ============= -->
+<section id="ch7" class="mb-20">
+  <div class="chapter-header">
+    <p class="chapter-kicker">Chapter Seven</p>
+    <h2 class="text-3xl"><span class="section-num">§7</span> Temporal, without the mystery.</h2>
+  </div>
+
+  <p class="mb-4">
+    Temporal's one idea: if you write a "workflow" function and every
+    time it makes a side-effect it calls an "activity" instead of doing
+    the side-effect directly, Temporal can <em>replay</em> the workflow
+    after a crash by feeding it the recorded results of each prior
+    activity. That's it. The rest is machinery.
+  </p>
+
+  <div class="defbox">
+    <span class="defterm">Workflow.</span>
+    A Java class that looks like plain code — <code>if</code>, <code>for</code>,
+    <code>List&lt;Promise&gt;</code> — but every call it makes through an
+    <em>activity stub</em> is recorded by Temporal. Workflows must be
+    <strong>deterministic</strong>: no <code>new Random()</code>, no
+    <code>System.currentTimeMillis()</code>, no network. Use
+    <code>Workflow.currentTimeMillis()</code>, <code>Workflow.newRandom()</code>
+    instead.
+  </div>
+
+  <div class="defbox">
+    <span class="defterm">Activity.</span>
+    A normal Spring bean method. Can do whatever it wants — HTTP calls,
+    S3 reads, database writes. Its inputs and outputs get serialized and
+    stored by Temporal so they can be replayed.
+  </div>
+
+  <div class="defbox">
+    <span class="defterm">Task queue.</span>
+    A named channel. Workflows and activities are posted to a queue;
+    workers poll queues and pick up work. Three queues in this project =
+    three distinct pools of workers.
+  </div>
+
+  <h3 class="text-xl mt-6 mb-2">§7.1 &nbsp; Why three queues?</h3>
+  <p class="mb-4">
+    Orchestration is cheap — just pushing state around. Per-page
+    extraction is CPU-heavy. OCR is <em>very</em> CPU-heavy and depends on
+    a native library. Giving each its own queue lets you scale them
+    independently and isolate failures: if OCR explodes on a malformed
+    JPEG, the orchestration worker keeps running.
+  </p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 780 380" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="a3" viewBox="0 0 10 10" refX="8" refY="5"
+                markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#1a1814"/>
+        </marker>
+      </defs>
+
+      <!-- workflow -->
+      <rect x="40" y="160" width="160" height="60" rx="3" fill="#fffdf5" stroke="#b8482a" stroke-width="2"/>
+      <text x="120" y="185" text-anchor="middle" font-family="Fraunces" font-size="14" font-weight="600">Workflow</text>
+      <text x="120" y="205" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#7a7265">one instance per doc</text>
+
+      <!-- 3 queues -->
+      <rect x="280" y="40" width="200" height="60" rx="3" fill="#efe8d6" stroke="#1a1814" stroke-width="1.5"/>
+      <text x="380" y="65" text-anchor="middle" font-family="Fraunces" font-size="13" font-weight="600">legal-doc-task-queue</text>
+      <text x="380" y="84" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#7a7265">orchestration work</text>
+
+      <rect x="280" y="160" width="200" height="60" rx="3" fill="#efe8d6" stroke="#1a1814" stroke-width="1.5"/>
+      <text x="380" y="185" text-anchor="middle" font-family="Fraunces" font-size="13" font-weight="600">legal-doc-page-queue</text>
+      <text x="380" y="204" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#7a7265">per-page extraction</text>
+
+      <rect x="280" y="280" width="200" height="60" rx="3" fill="#efe8d6" stroke="#1a1814" stroke-width="1.5"/>
+      <text x="380" y="305" text-anchor="middle" font-family="Fraunces" font-size="13" font-weight="600">legal-doc-ocr-queue</text>
+      <text x="380" y="324" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#7a7265">Tesseract OCR</text>
+
+      <!-- workers -->
+      <rect x="570" y="40" width="160" height="60" rx="3" fill="#fffdf5" stroke="#1a1814" stroke-width="1.5"/>
+      <text x="650" y="65" text-anchor="middle" font-family="Fraunces" font-size="13" font-weight="600">Orchestration worker</text>
+      <text x="650" y="84" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#7a7265">plan · finalize · index</text>
+
+      <rect x="570" y="160" width="160" height="60" rx="3" fill="#fffdf5" stroke="#1a1814" stroke-width="1.5"/>
+      <text x="650" y="185" text-anchor="middle" font-family="Fraunces" font-size="13" font-weight="600">Page worker</text>
+      <text x="650" y="204" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#7a7265">PdfBox · POI · PDF render</text>
+
+      <rect x="570" y="280" width="160" height="60" rx="3" fill="#fffdf5" stroke="#1a1814" stroke-width="1.5"/>
+      <text x="650" y="305" text-anchor="middle" font-family="Fraunces" font-size="13" font-weight="600">OCR worker</text>
+      <text x="650" y="324" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#7a7265">Tess4J → libtesseract</text>
+
+      <!-- arrows workflow -> queues -->
+      <g fill="none" stroke="#1a1814" stroke-width="1.2" marker-end="url(#a3)">
+        <path d="M 200 180 Q 240 70 275 70"/>
+        <path d="M 200 190 L 275 190"/>
+        <path d="M 200 200 Q 240 310 275 310"/>
+      </g>
+
+      <!-- arrows queues -> workers -->
+      <g fill="none" stroke="#1a1814" stroke-width="1.2" marker-end="url(#a3)">
+        <line x1="485" y1="70" x2="565" y2="70"/>
+        <line x1="485" y1="190" x2="565" y2="190"/>
+        <line x1="485" y1="310" x2="565" y2="310"/>
+      </g>
+
+      <text x="130" y="30" font-family="JetBrains Mono" font-size="9" fill="#7a7265">pushes activities onto</text>
+    </svg>
+    <figcaption><span class="cap-num figlabel">FIG. 7.1</span> &nbsp; Three queues, three worker pools. The workflow itself runs on the orchestration worker.</figcaption>
+  </figure>
+
+  <h3 class="text-xl mt-6 mb-2">§7.2 &nbsp; What a fan-out looks like in code</h3>
+  <p class="mb-4">
+    "Run N things in parallel and wait for all of them" is Temporal's
+    <code>Async.function</code> + <code>Promise.allOf</code>:
+  </p>
+<pre><code class="language-java">List&lt;Promise&lt;PageRef&gt;&gt; promises = new ArrayList&lt;&gt;();
+for (int i = 1; i &lt;= plan.getTotalPages(); i++) {
+    final int pageNumber = i;
+    promises.add(Async.function(
+        pageActivities::extractAndStorePage, plan, pageNumber));
+}
+Promise.allOf(promises).get();              // block here until every page finishes
+List&lt;PageRef&gt; refs = promises.stream()
+        .map(Promise::get).toList();</code></pre>
+
+  <p class="mb-2">
+    The <code>pageActivities</code> stub is a Temporal proxy; calling a
+    method on it doesn't run the activity — it puts a task on the page
+    queue. A page worker somewhere picks it up. When the activity
+    completes, the <code>Promise</code> resolves. The workflow can be
+    <em>hibernated</em> for hours between the fan-out and the
+    <code>.get()</code> — Temporal will rehydrate it when results arrive.
+  </p>
+</section>
+
+<!-- ============= CHAPTER 8 — UploadController ============= -->
+<section id="ch8" class="mb-20">
+  <div class="chapter-header">
+    <p class="chapter-kicker">Chapter Eight</p>
+    <h2 class="text-3xl"><span class="section-num">§8</span> Code review: <code>UploadController</code>.</h2>
+  </div>
+
+  <p class="mb-4">
+    Every request to <code>POST /api/upload</code> lands here. The job is
+    small: validate, stash the bytes in S3, drop a message on SQS, tell
+    the caller <em>"accepted"</em>. We'll walk the file in five chunks.
+  </p>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">@RestController
+@RequestMapping("/api/upload")
+@RequiredArgsConstructor
+@Slf4j
+@Tag(name = "Upload",
+     description = "Accept legal documents…")
+public class UploadController {
+
+    private final S3Service s3Service;
+    private final SqsService sqsService;</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>Class header</h5>
+      <p><code>@RestController</code>: methods return JSON (not HTML
+      templates). <code>@RequestMapping("/api/upload")</code>: every URL
+      in this class is under that prefix.</p>
+      <p><code>@RequiredArgsConstructor</code> synthesizes a constructor
+      taking <code>S3Service</code> and <code>SqsService</code>; Spring
+      injects both. <code>@Tag</code> is Swagger metadata — it's what
+      appears as the section heading in the API docs.</p>
+    </div>
+  </div>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">@PostMapping(consumes = MediaType
+        .MULTIPART_FORM_DATA_VALUE)
+public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; upload(
+    @RequestParam("file") MultipartFile file,
+    @RequestParam("subject") String subject,
+    @RequestParam(value = "latitude",
+        required = false) Double latitude,
+    @RequestParam(value = "longitude",
+        required = false) Double longitude,
+    @RequestParam(value = "locationDescription",
+        required = false) String locationDescription) {</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>Method signature</h5>
+      <p><code>@PostMapping</code> binds this method to HTTP POST. The
+      <code>consumes</code> attribute narrows it to
+      <code>multipart/form-data</code> — the kind of request a browser
+      sends when there's a file in the form.</p>
+      <p><code>@RequestParam</code> tells Spring "look in the form fields
+      for a field named <em>file</em>." <code>MultipartFile</code> is
+      Spring's wrapper around an uploaded file: size, content-type,
+      original filename, and a stream of the bytes.</p>
+      <p><code>required = false</code> means the form doesn't have to
+      include this field — latitude, longitude, and description are all
+      optional.</p>
+      <p>The return type <code>ResponseEntity&lt;Map&lt;String,
+      Object&gt;&gt;</code> lets us choose the HTTP status code
+      (<code>202</code>, <code>400</code>, <code>500</code>) and a free-form
+      JSON body.</p>
+    </div>
+  </div>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">if (file.isEmpty()) {
+    return ResponseEntity.badRequest()
+        .body(Map.of("error", "File is empty"));
+}
+if (subject == null || subject.isBlank()) {
+    return ResponseEntity.badRequest()
+        .body(Map.of("error", "Subject is required"));
+}
+
+String documentId = UUID.randomUUID().toString();
+String originalName = file.getOriginalFilename() != null
+    ? file.getOriginalFilename()
+    : "unnamed";
+String s3Key = documentId + "/" + originalName;</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>Input validation + ID generation</h5>
+      <p>Two defensive checks. <code>file.isEmpty()</code> catches users
+      who submit the form without picking a file. <code>subject</code> is
+      required business-wise.</p>
+      <p><code>UUID.randomUUID()</code> gives a 128-bit random identifier;
+      collisions are effectively impossible. The S3 key becomes
+      <code>{documentId}/{originalName}</code> — the document ID is the
+      "folder", the original filename is preserved so an operator looking
+      at S3 can still recognize what they're looking at.</p>
+      <p>The ternary <code>condition ? a : b</code> is just an
+      <code>if/else</code> expression. If <code>getOriginalFilename</code>
+      returns null (weird uploads), we fall back to <code>"unnamed"</code>.</p>
+    </div>
+  </div>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">try {
+    s3Service.uploadFile(s3Key, file);
+
+    SqsDocumentMessage msg =
+        SqsDocumentMessage.builder()
+            .documentId(documentId)
+            .s3Key(s3Key)
+            .fileName(originalName)
+            .subject(subject)
+            .latitude(latitude)
+            .longitude(longitude)
+            .locationDescription(locationDescription)
+            .fileType(file.getContentType())
+            .fileSize(file.getSize())
+            .uploadDateTime(Instant.now().toString())
+            .build();
+
+    String messageId = sqsService.sendMessage(msg);</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>The two real side-effects</h5>
+      <p>First: stream the file to S3. <code>S3Service.uploadFile</code>
+      reads from <code>file.getInputStream()</code> and does a
+      <code>PutObject</code>. The whole file body never lives in a
+      single variable — it's streamed.</p>
+      <p>Second: build an <code>SqsDocumentMessage</code> describing the
+      job and push it on SQS. Notice the builder: each
+      <code>.field(value)</code> returns the builder again so you can
+      chain them. <code>.build()</code> produces the finished object.</p>
+      <p>This is the durability boundary. Once the SQS send returns, the
+      job is safe — if the app crashes now, the next boot will poll SQS
+      and pick up the message.</p>
+    </div>
+  </div>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">    Map&lt;String, Object&gt; response = new HashMap&lt;&gt;();
+    response.put("documentId", documentId);
+    response.put("s3Key", s3Key);
+    response.put("sqsMessageId", messageId);
+    response.put("status", "QUEUED");
+    response.put("subject", subject);
+
+    return ResponseEntity
+        .status(HttpStatus.ACCEPTED)
+        .body(response);
+} catch (Exception e) {
+    log.error("Upload failed", e);
+    return ResponseEntity
+        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+        .body(Map.of("error", e.getMessage()));
+}</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>The reply</h5>
+      <p><strong>202 Accepted</strong>, not 200 OK. 202 is the standard
+      "I received your request and it's valid; processing continues in
+      the background." The browser gets the <code>documentId</code>
+      immediately and can poll or subscribe for completion later.</p>
+      <p>The <code>catch (Exception e)</code> is deliberately broad —
+      this is a top-level handler. Anything that blows up (S3 auth, SQS
+      unreachable, disk full) is logged with the full stack trace via
+      <code>log.error</code> and reported to the caller as a generic
+      500. <strong>The raw exception message is sent back in the JSON</strong>
+      — convenient for dev, a small info-leak in production (see §16).</p>
+    </div>
+  </div>
+</section>
+<!-- PART 4 ENDS -->
+<!-- ============= CHAPTER 9 — WORKFLOW ============= -->
+<section id="ch9" class="mb-20">
+  <div class="chapter-header">
+    <p class="chapter-kicker">Chapter Nine</p>
+    <h2 class="text-3xl"><span class="section-num">§9</span> Code review: <code>DocumentProcessingWorkflowImpl</code>.</h2>
+  </div>
+
+  <p class="mb-4">
+    The most conceptually dense file in the codebase. It looks like a
+    procedure, but every call through the <code>activities</code> or
+    <code>pageActivities</code> stubs is a Temporal suspension point
+    — the workflow can be parked for hours between two statements.
+  </p>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">public class DocumentProcessingWorkflowImpl
+    implements DocumentProcessingWorkflow {
+
+  private static final Logger log =
+      Workflow.getLogger(
+          DocumentProcessingWorkflowImpl.class);</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>Workflow logger, not SLF4J</h5>
+      <p>Notice this isn't <code>@Slf4j</code>. Workflow code is replayed
+      by Temporal on recovery, and a normal logger would re-emit every
+      log line each replay. <code>Workflow.getLogger</code> returns a
+      logger that stays quiet during replays.</p>
+    </div>
+  </div>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">private final DocumentActivities activities =
+    Workflow.newActivityStub(
+        DocumentActivities.class,
+        ActivityOptions.newBuilder()
+            .setTaskQueue(TemporalConfig.TASK_QUEUE)
+            .setStartToCloseTimeout(Duration.ofMinutes(5))
+            .setRetryOptions(RetryOptions.newBuilder()
+                .setMaximumAttempts(3)
+                .setInitialInterval(Duration.ofSeconds(2))
+                .setMaximumInterval(Duration.ofSeconds(30))
+                .setBackoffCoefficient(2.0)
+                .build())
+            .build());</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>The orchestration-activity stub</h5>
+      <p><code>Workflow.newActivityStub</code> creates a proxy that
+      <strong>looks</strong> like a <code>DocumentActivities</code>, but
+      every method call is intercepted and turned into a task on the
+      named queue.</p>
+      <p><code>StartToCloseTimeout</code>: if a single activity run
+      doesn't finish within 5 minutes, Temporal fails that attempt and
+      retries (up to <code>MaximumAttempts</code>).</p>
+      <p>Retry options give <em>exponential backoff</em>: 2s, 4s, 8s, then
+      capped at 30s. <code>BackoffCoefficient=2.0</code> doubles the wait
+      each retry.</p>
+    </div>
+  </div>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">private final PageActivities pageActivities =
+    Workflow.newActivityStub(
+        PageActivities.class,
+        ActivityOptions.newBuilder()
+            .setTaskQueue(TemporalConfig.PAGE_TASK_QUEUE)
+            .setStartToCloseTimeout(Duration.ofMinutes(2))
+            ...);
+
+private final OcrActivities ocrActivities =
+    Workflow.newActivityStub(
+        OcrActivities.class,
+        ActivityOptions.newBuilder()
+            .setTaskQueue(TemporalConfig.OCR_TASK_QUEUE)
+            .setStartToCloseTimeout(Duration.ofMinutes(10))
+            ...);</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>Three stubs = three queues</h5>
+      <p>Each stub points at a different task queue. When the workflow
+      calls <code>pageActivities.extractAndStorePage(…)</code>, that task
+      goes on the page queue and only page-queue workers can pick it up.</p>
+      <p>Timeouts are tuned per use case: OCR is slow, so it gets 10
+      minutes; page extraction is usually seconds, so 2 minutes is
+      plenty.</p>
+    </div>
+  </div>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">public DocumentMetadata processDocument(
+        SqsDocumentMessage message) {
+
+  // Step 1 — plan
+  PlanResult plan = activities.planDocument(message);
+
+  // Step 2 — fan out page extraction
+  List&lt;Promise&lt;PageRef&gt;&gt; pagePromises = new ArrayList&lt;&gt;();
+  for (int i = 1; i &lt;= plan.getTotalPages(); i++) {
+    final int pageNumber = i;
+    pagePromises.add(Async.function(
+        pageActivities::extractAndStorePage,
+        plan, pageNumber));
+  }
+  Promise.allOf(pagePromises).get();</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>Fan-out</h5>
+      <p>A loop submits one async page task per page number. Each returns
+      a <code>Promise&lt;PageRef&gt;</code> — a handle you can
+      <code>.get()</code> once the result is available.</p>
+      <p><code>Promise.allOf(pagePromises).get()</code> blocks until
+      every page completes. If any fails after all retries, the whole
+      workflow fails; Temporal remembers the point of failure and can
+      resume after you deploy a fix.</p>
+      <p><code>final int pageNumber = i</code> is a lambda-capture
+      requirement: lambdas can only reference <em>effectively final</em>
+      variables. We have to re-declare inside the loop body.</p>
+    </div>
+  </div>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">List&lt;PageRef&gt; pageRefs = new ArrayList&lt;&gt;();
+for (Promise&lt;PageRef&gt; p : pagePromises) {
+  pageRefs.add(p.get());
+}
+pageRefs.sort(Comparator
+    .comparingInt(PageRef::getPageNumber));</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>Collect &amp; order</h5>
+      <p>Pages may finish in any order (worker A finishes page 7 before
+      worker B finishes page 3). We sort by <code>pageNumber</code> so
+      the manifest is always in document order.</p>
+      <p><code>PageRef::getPageNumber</code> is a <em>method reference</em>
+      — equivalent to <code>pr -&gt; pr.getPageNumber()</code>.</p>
+    </div>
+  </div>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">// Step 2b — fan out OCR
+List&lt;Promise&lt;PageRef&gt;&gt; ocrPromises = new ArrayList&lt;&gt;();
+List&lt;Integer&gt; ocrIndexes = new ArrayList&lt;&gt;();
+for (int i = 0; i &lt; pageRefs.size(); i++) {
+  PageRef ref = pageRefs.get(i);
+  if (ref.getImageS3Keys() != null
+      &amp;&amp; !ref.getImageS3Keys().isEmpty()) {
+    ocrPromises.add(Async.function(
+        ocrActivities::ocrPageImages,
+        ref, plan.getTmpPrefix()));
+    ocrIndexes.add(i);
+  }
+}
+if (!ocrPromises.isEmpty()) {
+  Promise.allOf(ocrPromises).get();
+  for (int j = 0; j &lt; ocrPromises.size(); j++) {
+    pageRefs.set(ocrIndexes.get(j), ocrPromises.get(j).get());
+  }
+}</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>Second fan-out, only for pages that need OCR</h5>
+      <p>Not every page has images. Most text PDFs don't. We fan out
+      OCR only for pages where <code>imageS3Keys</code> is non-empty —
+      cheap documents never touch the OCR worker.</p>
+      <p><code>ocrIndexes</code> remembers each OCR task's position in the
+      original <code>pageRefs</code> list. When the promise completes, we
+      replace the old <code>PageRef</code> with the new one that includes
+      <code>ocrTextS3Key</code>.</p>
+    </div>
+  </div>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">// Step 3 — finalize manifest
+DocumentPageManifest manifest = DocumentPageManifest.builder()
+    .documentId(plan.getDocumentId())
+    .fileName(plan.getFileName())
+    ...
+    .pages(pageRefs)
+    .createdAt(Instant.ofEpochMilli(
+        Workflow.currentTimeMillis()))
+    .build();
+String manifestKey = activities.finalizeManifest(manifest);
+
+// Step 4 — index to Elasticsearch
+DocumentMetadata result =
+    activities.indexDocument(manifest, message);
+return result;
+}</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>Manifest + index</h5>
+      <p><code>Workflow.currentTimeMillis()</code> is the
+      <strong>deterministic</strong> version of
+      <code>System.currentTimeMillis()</code>. Using the normal one here
+      would break replay — Temporal would record a different timestamp
+      each replay and then fail with a non-determinism error.</p>
+      <p>Everything up to this point has produced artifacts in S3. This
+      last activity reads the per-page text back out, concatenates it,
+      computes TF-IDF keyword scores, and sends one final
+      <code>PUT</code> to Elasticsearch.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============= CHAPTER 10 — PdfPageExtractor ============= -->
+<section id="ch10" class="mb-20">
+  <div class="chapter-header">
+    <p class="chapter-kicker">Chapter Ten</p>
+    <h2 class="text-3xl"><span class="section-num">§10</span> Code review: <code>PdfPageExtractor</code>.</h2>
+  </div>
+
+  <p class="mb-4">
+    Two lessons here: how PDFBox's <code>PDDocument</code> API works, and
+    the pattern of streaming results to a <code>Consumer</code> callback
+    instead of building a big in-memory list.
+  </p>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">public int extractPages(byte[] pdfBytes,
+                        Consumer&lt;PageExtraction&gt; consumer)
+                        throws IOException {
+  try (PDDocument doc = Loader.loadPDF(pdfBytes)) {
+    int pageCount = doc.getNumberOfPages();
+
+    PDFTextStripper stripper = new PDFTextStripper();
+    stripper.setSortByPosition(true);
+
+    for (int i = 1; i &lt;= pageCount; i++) {
+      consumer.accept(readPage(doc, stripper, i));
+    }
+    return pageCount;
+  }
+}</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>Streaming via <code>Consumer</code></h5>
+      <p>Imagine a 10,000-page PDF. Returning
+      <code>List&lt;PageExtraction&gt;</code> would hold every page's
+      text and images in memory at once. Instead we take a
+      <code>Consumer&lt;PageExtraction&gt;</code> — a function that
+      receives one page at a time. The caller can process and discard
+      each page immediately.</p>
+      <p><code>try (…)</code> ensures <code>doc.close()</code> runs even
+      if the consumer throws. <code>Loader.loadPDF</code> is the
+      PDFBox&nbsp;3 way to parse a PDF from bytes (the old
+      <code>PDDocument.load</code> is gone).</p>
+      <p><code>stripper.setSortByPosition(true)</code> reorders extracted
+      text by its position on the page so multi-column PDFs come out in
+      reading order instead of the PDF's internal object order.</p>
+    </div>
+  </div>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">public PageExtraction extractSinglePage(
+        byte[] pdfBytes, int pageNumber)
+        throws IOException {
+  try (PDDocument doc = Loader.loadPDF(pdfBytes)) {
+    int pageCount = doc.getNumberOfPages();
+    if (pageNumber &lt; 1 || pageNumber &gt; pageCount) {
+      throw new IllegalArgumentException(
+          "pageNumber " + pageNumber
+          + " out of range [1.." + pageCount + "]");
+    }
+    PDFTextStripper stripper = new PDFTextStripper();
+    stripper.setSortByPosition(true);
+    return readPage(doc, stripper, pageNumber);
+  }
+}</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>Random-access for the page worker</h5>
+      <p>The fan-out design needs "give me page N only." PDFBox's
+      <code>PDFTextStripper</code> with
+      <code>setStartPage=N, setEndPage=N</code> does exactly that
+      without iterating the whole document's text.</p>
+      <p>Bounds check up front so the caller gets a clean error instead
+      of a cryptic PDFBox null.</p>
+    </div>
+  </div>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">private void walkXObjects(PDResources resources,
+                          Set&lt;COSName&gt; visited,
+                          List&lt;PageExtraction.ExtractedImage&gt; out,
+                          int[] counter) {
+  for (COSName name : resources.getXObjectNames()) {
+    if (!visited.add(name)) continue;         // already seen
+    try {
+      PDXObject xobject = resources.getXObject(name);
+      if (xobject instanceof PDImageXObject img) {
+        BufferedImage bi = img.getImage();
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        ImageIO.write(bi, "png", baos);
+        counter[0]++;
+        out.add(...);
+      } else if (xobject instanceof PDFormXObject form) {
+        PDResources nested = form.getResources();
+        if (nested != null) {
+          walkXObjects(nested, visited, out, counter);
+        }
+      }
+    } catch (IOException e) {
+      log.warn("Failed to read XObject '{}': {}",
+          name.getName(), e.getMessage());
+    }
+  }
+}</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>The XObject tree</h5>
+      <p>PDFs store images as "XObjects" inside the page's resources.
+      But PDFs can also <em>compose</em>: a <code>PDFormXObject</code> is
+      a reusable piece of a page that itself contains more XObjects.
+      We recurse into forms to find images inside them.</p>
+      <p><code>visited</code> prevents infinite loops in malformed PDFs
+      where two forms reference each other.</p>
+      <p><strong>Pattern matching:</strong> <code>if (x instanceof Foo
+      f)</code> is Java&nbsp;16+ syntax. It checks the type <em>and</em>
+      binds <code>f</code> to the cast value in one shot.</p>
+      <p><code>int[] counter = {0}</code> is a one-element array used as
+      a mutable counter. Lambda/recursive callers can't mutate a plain
+      <code>int</code>, but they can mutate <code>counter[0]</code>.</p>
+      <p>We normalize every image to PNG via <code>ImageIO.write</code>
+      so downstream consumers don't have to handle JBIG2 or CMYK JPEGs.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============= CHAPTER 11 — ES BUG ============= -->
+<section id="ch11" class="mb-20">
+  <div class="chapter-header">
+    <p class="chapter-kicker">Chapter Eleven</p>
+    <h2 class="text-3xl"><span class="section-num">§11</span> Code review: the Elasticsearch indexing bug.</h2>
+  </div>
+
+  <p class="mb-4">
+    An exception you actually saw during this project's bring-up:
+  </p>
+<pre><code class="language-java">Caused by: InvalidDefinitionException:
+Java 8 date/time type `java.time.Instant` not supported
+by default: add Module
+"com.fasterxml.jackson.datatype:jackson-datatype-jsr310"
+to enable handling
+(through reference chain:
+ DocumentMetadata["uploadDateTime"])</code></pre>
+
+  <p class="mb-4">
+    This is one of those errors where the message tells you exactly
+    what's wrong but not <em>where</em>. The "where" is a single bean in
+    <code>ElasticsearchConfig</code>. Let's look at the old and new
+    versions side-by-side and understand the failure mode.
+  </p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 820 420" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="a4" viewBox="0 0 10 10" refX="8" refY="5"
+                markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#1a1814"/>
+        </marker>
+      </defs>
+      <!-- left: broken -->
+      <g>
+        <rect x="20" y="20" width="360" height="380" rx="3"
+              fill="#fbeedb" stroke="#7a3d1d" stroke-width="1.5"/>
+        <text x="200" y="50" text-anchor="middle" font-family="Fraunces"
+              font-size="16" font-weight="600" fill="#7a3d1d">Before: broken</text>
+
+        <rect x="45" y="75" width="310" height="50" fill="#fffdf5" stroke="#d9cfb8"/>
+        <text x="200" y="96" text-anchor="middle" font-family="Fraunces" font-size="13" font-weight="600">DocumentMetadata</text>
+        <text x="200" y="114" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#7a7265">uploadDateTime: Instant</text>
+
+        <text x="200" y="150" text-anchor="middle" font-family="JetBrains Mono" font-size="11">│</text>
+        <text x="200" y="165" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#7a7265">new JacksonJsonpMapper()</text>
+        <text x="200" y="180" text-anchor="middle" font-family="JetBrains Mono" font-size="11">▼</text>
+
+        <rect x="45" y="195" width="310" height="50" fill="#fffdf5" stroke="#7a3d1d" stroke-dasharray="4 2"/>
+        <text x="200" y="216" text-anchor="middle" font-family="Fraunces" font-size="12" font-weight="600" fill="#7a3d1d">Default ObjectMapper</text>
+        <text x="200" y="233" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#7a7265">no JavaTimeModule registered</text>
+
+        <text x="200" y="265" text-anchor="middle" font-family="JetBrains Mono" font-size="11">│</text>
+        <text x="200" y="278" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#7a7265">tries to serialize Instant…</text>
+        <text x="200" y="290" text-anchor="middle" font-family="JetBrains Mono" font-size="11">▼</text>
+
+        <rect x="45" y="305" width="310" height="70" fill="#f7d6c3" stroke="#7a3d1d"/>
+        <text x="200" y="330" text-anchor="middle" font-family="Fraunces" font-size="13" font-weight="600" fill="#7a3d1d">InvalidDefinitionException</text>
+        <text x="200" y="350" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#7a3d1d">"Java 8 date/time type</text>
+        <text x="200" y="363" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#7a3d1d">java.time.Instant not supported"</text>
+      </g>
+
+      <!-- right: fixed -->
+      <g>
+        <rect x="430" y="20" width="370" height="380" rx="3"
+              fill="#e9f0e6" stroke="#2f5d3a" stroke-width="1.5"/>
+        <text x="615" y="50" text-anchor="middle" font-family="Fraunces"
+              font-size="16" font-weight="600" fill="#2f5d3a">After: fixed</text>
+
+        <rect x="455" y="75" width="320" height="50" fill="#fffdf5" stroke="#d9cfb8"/>
+        <text x="615" y="96" text-anchor="middle" font-family="Fraunces" font-size="13" font-weight="600">DocumentMetadata</text>
+        <text x="615" y="114" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#7a7265">uploadDateTime: Instant</text>
+
+        <text x="615" y="150" text-anchor="middle" font-family="JetBrains Mono" font-size="11">│</text>
+        <text x="615" y="165" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#7a7265">new JacksonJsonpMapper(mapper)</text>
+        <text x="615" y="180" text-anchor="middle" font-family="JetBrains Mono" font-size="11">▼</text>
+
+        <rect x="455" y="195" width="320" height="62" fill="#fffdf5" stroke="#2f5d3a"/>
+        <text x="615" y="215" text-anchor="middle" font-family="Fraunces" font-size="12" font-weight="600" fill="#2f5d3a">Configured ObjectMapper</text>
+        <text x="615" y="231" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#7a7265">.registerModule(new JavaTimeModule())</text>
+        <text x="615" y="245" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#7a7265">.disable(WRITE_DATES_AS_TIMESTAMPS)</text>
+
+        <text x="615" y="278" text-anchor="middle" font-family="JetBrains Mono" font-size="11">│</text>
+        <text x="615" y="290" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#7a7265">serializes as ISO-8601</text>
+        <text x="615" y="302" text-anchor="middle" font-family="JetBrains Mono" font-size="11">▼</text>
+
+        <rect x="455" y="315" width="320" height="60" fill="#d1e6cf" stroke="#2f5d3a"/>
+        <text x="615" y="340" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#2f5d3a">"uploadDateTime":</text>
+        <text x="615" y="357" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#2f5d3a">"2025-04-22T14:05:00Z"</text>
+        <text x="615" y="370" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#7a7265">accepted by ES `date` mapping ✓</text>
+      </g>
+    </svg>
+    <figcaption><span class="cap-num figlabel">FIG. 11.1</span> &nbsp; The bug and its fix: a single constructor argument.</figcaption>
+  </figure>
+
+  <h3 class="text-xl mt-8 mb-2">The fix, annotated</h3>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">@Bean
+public ElasticsearchClient elasticsearchClient() {
+  RestClient restClient = RestClient
+      .builder(new HttpHost(host, port, "http"))
+      .build();
+
+  ObjectMapper esMapper = new ObjectMapper()
+      .registerModule(new JavaTimeModule())
+      .disable(SerializationFeature
+          .WRITE_DATES_AS_TIMESTAMPS);
+
+  ElasticsearchTransport transport =
+      new RestClientTransport(
+          restClient,
+          new JacksonJsonpMapper(esMapper));
+
+  return new ElasticsearchClient(transport);
+}</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>What changed and why it matters</h5>
+      <p>The old code called <code>new JacksonJsonpMapper()</code> — the
+      no-arg constructor. That builds a default <code>ObjectMapper</code>
+      which knows nothing about Java 8's <code>java.time</code>
+      package.</p>
+      <p><code>JavaTimeModule</code> is Jackson's plugin for
+      <code>Instant</code>, <code>LocalDate</code>,
+      <code>ZonedDateTime</code>, and friends. Registering it means they
+      serialize cleanly.</p>
+      <p><code>WRITE_DATES_AS_TIMESTAMPS</code> is Jackson's other
+      default: serialize dates as raw numeric epochs. We disable it
+      because Elasticsearch's <code>date</code> field wants ISO-8601
+      strings by default.</p>
+    </div>
+  </div>
+
+  <div class="callout callout-good">
+    <span class="callout-kicker">Lesson</span>
+    When a library has a default constructor and a configurable one,
+    <strong>always pass in your own configured ObjectMapper</strong> when
+    you're also using <code>java.time</code> types. The defaults are
+    rarely what you want.
+  </div>
+</section>
+<!-- PART 5 ENDS -->
+<!-- ============= CHAPTER 12 — OcrService ============= -->
+<section id="ch12" class="mb-20">
+  <div class="chapter-header">
+    <p class="chapter-kicker">Chapter Twelve</p>
+    <h2 class="text-3xl"><span class="section-num">§12</span> Code review: <code>OcrService</code> &amp; the fail-soft pattern.</h2>
+  </div>
+
+  <p class="mb-4">
+    Tesseract is a native library. If the host is missing
+    <code>libtesseract.so</code>, the first call explodes with
+    <code>UnsatisfiedLinkError</code>. That's fine for a dev box but a
+    disaster in production where a missing package would take the whole
+    pipeline down.
+  </p>
+
+  <p class="mb-4">
+    The fix is a pattern worth knowing: <strong>fail soft on a
+    kill-switch</strong>. Catch the first failure, log a warning, flip a
+    flag, and make every subsequent call return a harmless empty result.
+  </p>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">@Service
+@Slf4j
+public class OcrService {
+
+  @Value("${ocr.enabled:true}")
+  private boolean enabled;
+
+  @Value("${ocr.language:eng}")
+  private String language;
+
+  @Value("${ocr.datapath:}")
+  private String datapath;
+
+  @Value("${ocr.min-image-bytes:2048}")
+  private int minImageBytes;
+
+  private volatile boolean nativeBroken = false;</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>Configuration &amp; the kill-switch</h5>
+      <p>Four config knobs pulled from <code>application.yml</code>, each
+      with a default after <code>:</code>.</p>
+      <p><code>nativeBroken</code> is <em>volatile</em>: writes from one
+      thread are immediately visible to other threads. Without
+      <code>volatile</code>, thread B might never see the flag that
+      thread A set — the JVM is allowed to cache it in a register.</p>
+    </div>
+  </div>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">public String ocrImage(byte[] imageBytes) {
+  if (!enabled || nativeBroken) return "";
+  if (imageBytes == null
+      || imageBytes.length &lt; minImageBytes) {
+    return "";
+  }
+
+  BufferedImage img;
+  try {
+    img = ImageIO.read(
+        new ByteArrayInputStream(imageBytes));
+  } catch (IOException e) {
+    log.warn("OCR skipped: could not decode image ({})",
+             e.getMessage());
+    return "";
+  }
+  if (img == null) return "";</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>Guard clauses</h5>
+      <p>Every early-return is a contract with the caller: "I never throw.
+      If I can't do the work, you get <code>""</code> and a log line." The
+      caller can blindly <code>.append(ocrService.ocrImage(b))</code>
+      without a try/catch.</p>
+      <p><code>ImageIO.read</code> returns <code>null</code> (not an
+      exception) for unrecognized formats, which is why we also check
+      <code>img == null</code>.</p>
+      <p>The <code>min-image-bytes</code> threshold skips decorative
+      icons (shield, logo, etc.) — they'd cost full OCR cycles and
+      produce nothing useful.</p>
+    </div>
+  </div>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-java">ITesseract tess = new Tesseract();
+if (datapath != null &amp;&amp; !datapath.isBlank()) {
+  tess.setDatapath(datapath);
+}
+tess.setLanguage(language);
+
+try {
+  String text = tess.doOCR(img);
+  return text == null ? "" : text;
+} catch (Throwable t) {
+  log.warn("OCR failed; disabling OCR"
+         + " for the rest of this JVM."
+         + " Cause: {}: {}",
+      t.getClass().getSimpleName(),
+      t.getMessage());
+  nativeBroken = true;
+  return "";
+}</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>The real OCR call + the kill-switch</h5>
+      <p>We construct a fresh <code>Tesseract</code> per call because the
+      library isn't thread-safe. This is cheap compared to the OCR
+      itself (often seconds).</p>
+      <p><code>catch (Throwable t)</code> is unusually broad. Normally you
+      avoid catching <code>Throwable</code> because it includes
+      <code>Error</code> subclasses like <code>OutOfMemoryError</code>.
+      Here we <em>want</em> to catch <code>UnsatisfiedLinkError</code>
+      (missing native library) — that's an <code>Error</code>, not an
+      <code>Exception</code>, so a plain <code>catch (Exception)</code>
+      would let it bubble up and crash the JVM.</p>
+      <p>Setting <code>nativeBroken = true</code> means every future call
+      takes the first-line short-circuit and returns <code>""</code> without
+      even attempting to load Tesseract again.</p>
+    </div>
+  </div>
+
+  <div class="callout callout-good">
+    <span class="callout-kicker">Pattern: fail soft with a kill-switch</span>
+    Use it when an optional feature depends on a flaky external thing
+    (native libs, third-party APIs, feature flags). The feature degrades
+    to a no-op, the main pipeline keeps working, and you get a clear
+    warning in the logs the first time it breaks.
+  </div>
+</section>
+
+<!-- ============= CHAPTER 13 — FRONTEND ============= -->
+<section id="ch13" class="mb-20">
+  <div class="chapter-header">
+    <p class="chapter-kicker">Chapter Thirteen</p>
+    <h2 class="text-3xl"><span class="section-num">§13</span> The frontend: <code>index.html</code> + <code>app.js</code>.</h2>
+  </div>
+
+  <p class="mb-4">
+    Zero framework. Plain HTML, Tailwind for styling, and vanilla
+    JavaScript. This section covers the JS patterns you'll see and a few
+    of the HTML quirks.
+  </p>
+
+  <h3 class="text-xl mt-6 mb-2">§13.1 &nbsp; The file lives on the classpath</h3>
+  <p class="mb-4">
+    <code>index.html</code> sits in <code>src/main/resources/static/</code>.
+    Spring Boot automatically serves anything under <code>/static/</code>
+    from the root URL — so <code>static/index.html</code> becomes
+    <code>http://localhost:8080/</code>, and <code>static/app.js</code>
+    becomes <code>http://localhost:8080/app.js</code>.
+  </p>
+
+  <h3 class="text-xl mt-6 mb-2">§13.2 &nbsp; <code>fetch</code>, <code>async</code>, <code>await</code></h3>
+  <p class="mb-2">
+    The modern way to talk to an HTTP API from JS. Three connected
+    concepts:
+  </p>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-javascript">async function loadAllDocuments() {
+  const summary = document.getElementById('docsSummary');
+  summary.textContent = 'Loading…';
+  try {
+    const resp = await fetch('/api/search/all?size=200');
+    if (!resp.ok) {
+      summary.textContent = 'HTTP ' + resp.status;
+      return;
+    }
+    const docs = await resp.json();
+    renderTable(docs);
+  } catch (err) {
+    summary.textContent = 'Error: ' + err.message;
+  }
+}</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>Three concepts in one function</h5>
+      <p><strong>fetch</strong> is the browser's built-in HTTP client. It
+      returns a <em>Promise</em>, not a response directly.</p>
+      <p><strong>async / await.</strong> Marking the function
+      <code>async</code> lets you use <code>await</code> inside.
+      <code>await fetch(...)</code> pauses this function until the
+      Promise resolves, then gives you the value. It's syntactic sugar
+      over <code>.then(...)</code>, but it reads linearly.</p>
+      <p><code>resp.ok</code> is <code>true</code> iff status is
+      200–299. <code>resp.json()</code> also returns a Promise because
+      parsing the body is itself async (streamed).</p>
+      <p><strong>try/catch</strong> catches both thrown errors and
+      rejected awaited Promises — one handler for both.</p>
+    </div>
+  </div>
+
+  <h3 class="text-xl mt-6 mb-2">§13.3 &nbsp; <code>FormData</code> for file upload</h3>
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-javascript">const formData = new FormData();
+formData.append('file', fileInput.files[0]);
+formData.append('subject',
+    document.getElementById('subject').value);
+
+const resp = await fetch('/api/upload', {
+    method: 'POST',
+    body: formData
+});</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>Why <code>FormData</code></h5>
+      <p><code>fetch</code> accepts a <code>FormData</code> object as its
+      body. The browser serializes it as
+      <code>multipart/form-data</code> — the same encoding Spring's
+      <code>@RequestParam MultipartFile</code> expects.</p>
+      <p>You do <strong>not</strong> set
+      <code>Content-Type</code> yourself. The browser sets it including
+      the boundary string, which you can't know in advance.</p>
+    </div>
+  </div>
+
+  <h3 class="text-xl mt-6 mb-2">§13.4 &nbsp; DOM manipulation: <code>textContent</code> vs <code>innerHTML</code></h3>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-javascript">// SAFE — untrusted string as plain text:
+pre.textContent = untrustedString;
+
+// DANGEROUS — untrusted string as HTML:
+div.innerHTML = untrustedString;
+
+// SAFE(ish) — HTML string built from escaped pieces:
+tbody.innerHTML = docs.map(d =&gt; `
+  &lt;tr&gt;
+    &lt;td&gt;${escapeHtml(d.fileName)}&lt;/td&gt;
+    &lt;td&gt;${escapeHtml(d.subject)}&lt;/td&gt;
+  &lt;/tr&gt;`).join('');</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>XSS in one rule</h5>
+      <p>Browsers parse <code>innerHTML</code> as HTML — tags and all.
+      If <code>untrustedString</code> is <code>&lt;img src=x
+      onerror=alert(1)&gt;</code>, it becomes an executing script tag.
+      <strong>Cross-site scripting (XSS).</strong></p>
+      <p><code>textContent</code> treats the value as literal text —
+      tags are rendered as characters. You'd see <code>&lt;img…&gt;</code>
+      on the page but it would never execute.</p>
+      <p>When you <em>must</em> build HTML (tables, dynamic UI), route
+      every untrusted field through <code>escapeHtml</code> first —
+      see the helper at the top of <code>app.js</code>.</p>
+    </div>
+  </div>
+
+  <h3 class="text-xl mt-6 mb-2">§13.5 &nbsp; Event delegation</h3>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-javascript">document
+  .getElementById('docsTableBody')
+  .addEventListener('click', (e) =&gt; {
+    const btn = e.target
+        .closest('button[data-action="view-text"]');
+    if (!btn) return;
+    openTextModal(btn.dataset.docId,
+                  btn.dataset.fileName);
+  });</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>One listener, many buttons</h5>
+      <p>We re-render the table every time the user searches. If each
+      row's "View text" button had its own listener, we'd have to clean
+      them up on every re-render.</p>
+      <p>Instead, one listener sits on the <code>&lt;tbody&gt;</code>. When
+      any descendant is clicked, the event bubbles up. <code>e.target</code>
+      is whatever was actually clicked; <code>.closest(selector)</code>
+      walks up from there until it finds a matching element.</p>
+      <p><code>data-*</code> attributes on the HTML
+      (<code>data-action="view-text"</code>, <code>data-doc-id="…"</code>)
+      become <code>btn.dataset.action</code>, <code>btn.dataset.docId</code>
+      in JS — clean way to attach data to elements.</p>
+    </div>
+  </div>
+
+  <h3 class="text-xl mt-6 mb-2">§13.6 &nbsp; WebSockets for live health</h3>
+
+  <div class="walk">
+    <div class="walk-code">
+<pre><code class="language-javascript">let ws;
+function connectWebSocket() {
+  const proto = location.protocol === 'https:'
+      ? 'wss:' : 'ws:';
+  ws = new WebSocket(
+      `${proto}//${location.host}/ws/health`);
+
+  ws.onopen    = () =&gt; { /* ...hide poll fallback */ };
+  ws.onmessage = (e) =&gt; { applyStatus(JSON.parse(e.data)); };
+  ws.onclose   = () =&gt; {
+    startPollingFallback();
+    setTimeout(connectWebSocket, 5000);
+  };
+}</code></pre>
+    </div>
+    <div class="walk-note">
+      <h5>Live updates, with a fallback</h5>
+      <p><code>WebSocket</code> opens a persistent bidirectional
+      connection. The server pushes health snapshots every 5 seconds;
+      <code>ws.onmessage</code> fires each time.</p>
+      <p><code>ws:</code> / <code>wss:</code> is HTTP / HTTPS for
+      WebSockets. Reuse the current page's protocol so localhost-dev
+      (<code>http</code>) and prod (<code>https</code>) both work.</p>
+      <p>If the WS drops (network hiccup), <code>onclose</code> fires.
+      We fall back to polling <code>/api/health/services</code> every 5
+      seconds and retry the WS connection after a delay. The UI never
+      freezes.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============= CHAPTER 14 — TAILWIND ============= -->
+<section id="ch14" class="mb-20">
+  <div class="chapter-header">
+    <p class="chapter-kicker">Chapter Fourteen</p>
+    <h2 class="text-3xl"><span class="section-num">§14</span> Tailwind, decoded.</h2>
+  </div>
+
+  <p class="mb-4">
+    Tailwind is a CSS framework where every utility class does exactly
+    one thing. Instead of writing <code>.card { padding: 1.5rem;
+    background: white; border-radius: 0.5rem; }</code>, you put
+    <code>class="p-6 bg-white rounded-lg"</code> directly on the element.
+    It feels verbose; it's faster once you know the vocabulary.
+  </p>
+
+  <p class="mb-4">Classes used throughout the project's UI, decoded:</p>
+
+  <table class="booktable">
+    <thead><tr><th>Class</th><th>CSS it expands to</th><th>What you use it for</th></tr></thead>
+    <tbody>
+      <tr><td><code>p-6</code></td><td><code>padding: 1.5rem</code></td><td>Generic breathing room inside a card.</td></tr>
+      <tr><td><code>px-3 py-2</code></td><td><code>padding: 0.5rem 0.75rem</code></td><td>Horizontal × vertical padding separately.</td></tr>
+      <tr><td><code>mb-6</code></td><td><code>margin-bottom: 1.5rem</code></td><td>Spacing <em>between</em> sections.</td></tr>
+      <tr><td><code>flex items-center justify-between</code></td><td><code>display:flex; align-items:center; justify-content:space-between</code></td><td>Two things on one row, pinned to opposite ends.</td></tr>
+      <tr><td><code>grid grid-cols-3 gap-3</code></td><td>CSS grid with 3 equal columns and a gap</td><td>The lat/lon/description row.</td></tr>
+      <tr><td><code>bg-slate-50</code></td><td><code>background-color: #f8fafc</code></td><td>Page background — a barely-tinted white.</td></tr>
+      <tr><td><code>text-slate-700</code></td><td><code>color: #334155</code></td><td>Body text color.</td></tr>
+      <tr><td><code>text-sm</code> / <code>text-xs</code></td><td><code>font-size: 0.875rem</code> / <code>0.75rem</code></td><td>Smaller text than default for meta/captions.</td></tr>
+      <tr><td><code>rounded</code> / <code>rounded-lg</code></td><td><code>border-radius: 0.25rem</code> / <code>0.5rem</code></td><td>Rounded corners.</td></tr>
+      <tr><td><code>hover:bg-blue-700</code></td><td><code>&amp;:hover { background: #1d4ed8 }</code></td><td>The <code>hover:</code> prefix is a state variant.</td></tr>
+      <tr><td><code>disabled:bg-slate-400</code></td><td><code>&amp;:disabled { background: #94a3b8 }</code></td><td>State variant for disabled buttons.</td></tr>
+      <tr><td><code>max-w-6xl mx-auto</code></td><td><code>max-width: 72rem; margin-left/right: auto</code></td><td>Center the content in a fixed max width.</td></tr>
+      <tr><td><code>hidden</code></td><td><code>display: none</code></td><td>Hide until JS shows it.</td></tr>
+      <tr><td><code>focus:ring-2 focus:ring-blue-500</code></td><td>Focus-state outline ring</td><td>Accessibility: visible focus indicator.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <span class="callout-kicker">Recipe</span>
+    To decode any unfamiliar Tailwind class, search the Tailwind docs for
+    it — they're exhaustive and exact. The class name is almost always a
+    direct encoding of its CSS properties.
+  </div>
+</section>
+<!-- PART 6 ENDS -->
+<!-- ============= CHAPTER 15 — BEST PRACTICES ============= -->
+<section id="ch15" class="mb-20">
+  <div class="chapter-header">
+    <p class="chapter-kicker">Chapter Fifteen</p>
+    <h2 class="text-3xl"><span class="section-num">§15</span> Best practices, as the codebase shows them.</h2>
+  </div>
+
+  <p class="mb-4">
+    Distilled from the patterns you just walked through. These aren't
+    abstract rules — every one of them corresponds to a specific choice
+    in the code.
+  </p>
+
+  <div class="bp-item">
+    <span class="bp-num">BP·01</span>
+    <strong>Constructor injection, not field injection.</strong>
+    Use <code>@RequiredArgsConstructor</code> + <code>private final</code>
+    fields. Lets you write pure unit tests with <code>new MyService(mockDep)</code>
+    — no Spring context required. Also makes unsatisfied dependencies a
+    compile-time error, not a runtime one.
+  </div>
+
+  <div class="bp-item">
+    <span class="bp-num">BP·02</span>
+    <strong>Return <code>ResponseEntity</code> from controllers.</strong>
+    Gives you explicit control of the HTTP status code. <code>202
+    Accepted</code> for work-queued endpoints, <code>400</code> for
+    validation errors, <code>404</code> for missing documents — don't
+    leave status codes to defaults.
+  </div>
+
+  <div class="bp-item">
+    <span class="bp-num">BP·03</span>
+    <strong>Validate inputs at the boundary.</strong>
+    <code>UploadController</code> checks
+    <code>file.isEmpty()</code> and
+    <code>subject.isBlank()</code> before spending any side effects. A
+    400 with a clear error beats an obscure 500 later in the pipeline.
+  </div>
+
+  <div class="bp-item">
+    <span class="bp-num">BP·04</span>
+    <strong>Streams &amp; callbacks instead of building big lists.</strong>
+    <code>PdfPageExtractor.extractPages</code> takes a
+    <code>Consumer&lt;PageExtraction&gt;</code> so a 10,000-page PDF can
+    be processed one page at a time. Any time you're producing
+    <em>many</em> things from <em>one</em> thing, hand them to a callback
+    rather than returning a list.
+  </div>
+
+  <div class="bp-item">
+    <span class="bp-num">BP·05</span>
+    <strong>Always use try-with-resources for <code>Closeable</code>.</strong>
+    <code>PDDocument</code>, <code>InputStream</code>,
+    <code>XWPFDocument</code> — every one wraps a native handle. A
+    forgotten <code>close()</code> is a resource leak that won't surface
+    until you're serving traffic.
+  </div>
+
+  <div class="bp-item">
+    <span class="bp-num">BP·06</span>
+    <strong>Small, descriptive method names; short methods.</strong>
+    <code>planDocument</code>, <code>extractAndStorePage</code>,
+    <code>finalizeManifest</code>. Each verb-noun pair says exactly what
+    the function does. The workflow reads like English.
+  </div>
+
+  <div class="bp-item">
+    <span class="bp-num">BP·07</span>
+    <strong>Separate workflow code from activity code.</strong>
+    Workflow code must be deterministic. Activity code can do anything.
+    Mixing them (e.g. calling <code>Instant.now()</code> inside a
+    workflow) creates replay bugs that surface only under load.
+  </div>
+
+  <div class="bp-item">
+    <span class="bp-num">BP·08</span>
+    <strong>One task queue per workload profile.</strong>
+    Orchestration is cheap, page extraction is CPU-heavy, OCR depends on
+    native libs. Three queues let each scale independently and fail
+    without taking the others down.
+  </div>
+
+  <div class="bp-item">
+    <span class="bp-num">BP·09</span>
+    <strong>Fail soft for optional features.</strong>
+    OCR uses a kill-switch (<code>nativeBroken</code>) so a missing
+    native library doesn't brick the upload pipeline — docs just get
+    indexed without OCR text. Optional features should degrade, not
+    crash.
+  </div>
+
+  <div class="bp-item">
+    <span class="bp-num">BP·10</span>
+    <strong>Explicit Jackson configuration when Java-8 time is involved.</strong>
+    Always register <code>JavaTimeModule</code> and disable
+    <code>WRITE_DATES_AS_TIMESTAMPS</code> for any ObjectMapper
+    downstream of <code>Instant</code> / <code>LocalDate</code> fields.
+    See §11.
+  </div>
+
+  <div class="bp-item">
+    <span class="bp-num">BP·11</span>
+    <strong>Externalize configuration.</strong>
+    Every tunable sits in <code>application.yml</code> with
+    <code>${ENV_VAR:default}</code>. Developers get sane defaults;
+    operators get env-var overrides. No code change to switch between
+    LocalStack and real AWS.
+  </div>
+
+  <div class="bp-item">
+    <span class="bp-num">BP·12</span>
+    <strong>Log context, not just errors.</strong>
+    <code>log.info("OCR activity: page={} images={}",
+    pageRef.getPageNumber(), imageKeys.size())</code> is infinitely
+    more useful than <code>log.info("OCR started")</code>.
+  </div>
+
+  <div class="bp-item">
+    <span class="bp-num">BP·13</span>
+    <strong>Escape untrusted HTML on the client.</strong>
+    <code>app.js</code> routes every user-supplied string
+    (filename, subject) through an <code>escapeHtml</code> helper before
+    reaching <code>innerHTML</code>. See §16.1.
+  </div>
+
+  <div class="bp-item">
+    <span class="bp-num">BP·14</span>
+    <strong>Use <code>textContent</code> by default.</strong>
+    Only reach for <code>innerHTML</code> when you really need parsed
+    HTML. Inverting the default eliminates an entire class of XSS.
+  </div>
+
+  <div class="bp-item">
+    <span class="bp-num">BP·15</span>
+    <strong>Event delegation for dynamic content.</strong>
+    One listener on the container, no re-wiring on every re-render.
+    Cleaner and leak-free.
+  </div>
+
+  <div class="bp-item">
+    <span class="bp-num">BP·16</span>
+    <strong>Design for replay.</strong>
+    Activities should be idempotent — running them twice should produce
+    the same result. S3 puts with the same key, ES indexes with the
+    same <code>documentId</code> — both idempotent by design.
+  </div>
+
+  <div class="bp-item">
+    <span class="bp-num">BP·17</span>
+    <strong>Tests sit next to what they test.</strong>
+    <code>test/java/</code> mirrors <code>main/java/</code>. Hard to lose
+    tests that way.
+  </div>
+</section>
+
+<!-- ============= CHAPTER 16 — SECURITY ============= -->
+<section id="ch16" class="mb-20">
+  <div class="chapter-header">
+    <p class="chapter-kicker">Chapter Sixteen</p>
+    <h2 class="text-3xl"><span class="section-num">§16</span> Potential security issues.</h2>
+  </div>
+
+  <p class="mb-4">
+    This codebase is a developer tutorial, not a production deployment.
+    Here's the complete honest list of security concerns a reviewer would
+    raise before shipping — and a concrete fix for each.
+  </p>
+
+  <div class="sec-item">
+    <span class="sec-num">SEC·01</span>
+    <strong>No authentication anywhere.</strong>
+    Every endpoint is open.
+    <em>Fix:</em> put Spring Security in front with at minimum
+    <code>HTTP Basic</code> for dev, OAuth/JWT for prod. Every controller
+    should be behind
+    <code>@PreAuthorize("hasRole('USER')")</code> or the like.
+  </div>
+
+  <div class="sec-item">
+    <span class="sec-num">SEC·02</span>
+    <strong>Error bodies leak internals.</strong>
+    <code>UploadController</code> returns
+    <code>{"error": e.getMessage()}</code> on any exception. That
+    message can include S3 ARNs, stack details, DB schema, you name it.
+    <em>Fix:</em> log the full error server-side, return a generic
+    "Upload failed" with a correlation ID the user can report.
+  </div>
+
+  <div class="sec-item">
+    <span class="sec-num">SEC·03</span>
+    <strong>File uploads aren't content-verified.</strong>
+    We trust <code>MultipartFile.getContentType()</code> — a header the
+    browser sends and a malicious client can lie about. A user can
+    upload <code>virus.exe</code> with <code>Content-Type:
+    application/pdf</code>. <em>Fix:</em> verify with Tika
+    (<code>tika.detect(bytes)</code>), reject content types outside a
+    whitelist, and consider AV scanning via ClamAV for any file destined
+    for human viewers.
+  </div>
+
+  <div class="sec-item">
+    <span class="sec-num">SEC·04</span>
+    <strong>No upload size enforcement beyond Spring's default.</strong>
+    <code>application.yml</code> sets
+    <code>max-file-size: 100MB</code>. One user with a 100 GB upload
+    script can DoS you. <em>Fix:</em> put size limits at the ALB/nginx
+    layer <em>and</em> throttle per-IP upload rate.
+  </div>
+
+  <div class="sec-item">
+    <span class="sec-num">SEC·05</span>
+    <strong>Original filename ends up in the S3 key.</strong>
+    <code>s3Key = documentId + "/" + originalName</code>. S3 accepts
+    most strings, but a filename like <code>../etc/passwd</code> is
+    safely stored (S3 doesn't follow <code>..</code>) yet <em>ugly</em>
+    to look at in the console. More importantly, the original filename
+    is also rendered unescaped in the UI table and used in the
+    <code>Content-Disposition</code> header on download. <em>Fix:</em>
+    sanitize (already done for <code>tmpPrefix</code> via
+    <code>PageStorageService.sanitize</code> — apply the same to
+    <code>s3Key</code>) and always escape when rendering or
+    header-embedding.
+  </div>
+
+  <div class="sec-item">
+    <span class="sec-num">SEC·06</span>
+    <strong>XSS via filename.</strong>
+    The UI table renders <code>d.fileName</code> through
+    <code>escapeHtml</code> (BP·13) — good. <strong>But</strong>, if
+    someone added a future feature that does
+    <code>div.innerHTML = '...' + doc.fileName + '...'</code> without
+    escaping, the attacker's filename like
+    <code>&lt;img src=x onerror=alert(cookie)&gt;.pdf</code> would run
+    JavaScript in every viewer's browser. <em>Fix:</em> add a Content
+    Security Policy header (<code>script-src 'self'</code>) as a
+    defense-in-depth layer so even a XSS bug can't exfiltrate session
+    cookies.
+  </div>
+
+  <div class="sec-item">
+    <span class="sec-num">SEC·07</span>
+    <strong>No CSRF protection.</strong>
+    Spring Boot disables CSRF by default for stateless JSON APIs,
+    <em>if</em> you remember to. The
+    <code>POST /api/upload</code> endpoint accepts multipart form data
+    — exactly what a malicious page can submit from a
+    cross-origin <code>&lt;form&gt;</code>. <em>Fix:</em> when you
+    add auth, configure Spring Security with CSRF tokens or require a
+    custom header (<code>X-Requested-With</code>) that forms can't set.
+  </div>
+
+  <div class="sec-item">
+    <span class="sec-num">SEC·08</span>
+    <strong>WebSocket is open to all origins.</strong>
+    <code>WebSocketConfig.java</code> calls
+    <code>.setAllowedOrigins("*")</code>. Any page on the internet
+    can open <code>ws://your.host/ws/health</code>. For a health
+    endpoint this is low risk, but the same pattern used for a private
+    endpoint would be a serious leak. <em>Fix:</em> restrict to your
+    known frontend origins.
+  </div>
+
+  <div class="sec-item">
+    <span class="sec-num">SEC·09</span>
+    <strong>CDN-loaded JS without subresource integrity.</strong>
+    <code>index.html</code> pulls Tailwind and OpenLayers from public
+    CDNs without <code>integrity="sha384-…"</code> hashes. If the CDN
+    is compromised, attackers can inject code into every visitor's
+    browser. <em>Fix:</em> use SRI hashes, or self-host the libraries.
+    For Tailwind specifically, stop using the CDN in production — use
+    the build step and ship a minified CSS.
+  </div>
+
+  <div class="sec-item">
+    <span class="sec-num">SEC·10</span>
+    <strong>Downloads allow cross-user access via guessed IDs.</strong>
+    <code>GET /api/documents/{id}/download</code> has no owner check.
+    Once auth exists, a logged-in user could still download any doc
+    whose UUID they learn. <em>Fix:</em> store the uploader's identity
+    in the document and verify <code>uploaderId == principal</code>
+    before streaming.
+  </div>
+
+  <div class="sec-item">
+    <span class="sec-num">SEC·11</span>
+    <strong>OCR on attacker-controlled images.</strong>
+    Tesseract accepts image bytes and runs native code on them.
+    Image parsers are a historical CVE nursery (libjpeg,
+    libpng, libtiff). <em>Fix:</em> isolate the OCR worker in its own
+    container with seccomp / read-only filesystem, and keep both Tess4J
+    and the system libraries patched. Don't run the OCR worker as root.
+  </div>
+
+  <div class="sec-item">
+    <span class="sec-num">SEC·12</span>
+    <strong>Hardcoded <code>test</code> credentials in dev defaults.</strong>
+    <code>application.yml</code> defaults
+    <code>AWS_ACCESS_KEY_ID</code> to <code>"test"</code> — fine for
+    LocalStack, dangerous if someone forgets to override them in a
+    staging env that happens to share a bucket name. <em>Fix:</em>
+    require the env var in any profile that isn't explicitly
+    <code>local</code>; fail startup if it's the default.
+  </div>
+
+  <div class="sec-item">
+    <span class="sec-num">SEC·13</span>
+    <strong>Logs can contain uploaded document text.</strong>
+    <code>log.info("Extracted {} characters from {}, …", text.length(), fileName)</code>
+    is fine — but a future debug log that prints the text itself would
+    write potentially sensitive content (medical records, case evidence)
+    to log aggregation. <em>Fix:</em> treat extracted text as sensitive
+    by policy. Never include it in any log line.
+  </div>
+
+  <div class="sec-item">
+    <span class="sec-num">SEC·14</span>
+    <strong>Elasticsearch index has no access control.</strong>
+    The current setup (<code>xpack.security.enabled=false</code>) runs
+    ES open. Anyone with network access to port 9200 can read or
+    delete every indexed document. <em>Fix:</em> enable X-Pack
+    security, put ES behind a VPC, never expose 9200 publicly.
+  </div>
+
+  <div class="sec-item">
+    <span class="sec-num">SEC·15</span>
+    <strong>No rate limits on search.</strong>
+    <code>GET /api/search?q=*</code> runs arbitrarily expensive
+    Elasticsearch queries. A single user in a loop can spike cluster
+    CPU. <em>Fix:</em> add rate limiting (Bucket4j or the gateway) and
+    cap result <code>size</code> parameter server-side regardless of
+    what the client asks for.
+  </div>
+
+  <div class="callout callout-warn">
+    <span class="callout-kicker">In one sentence</span>
+    This is a demo: add authentication, replace CDN scripts with local
+    copies, tighten CORS/CSRF, sanitize filenames, and isolate the OCR
+    worker before you let this near real case files.
+  </div>
+</section>
+
+<!-- ============= CLOSING ============= -->
+<section class="mt-24">
+  <div class="ornament">
+    <svg width="200" height="18" viewBox="0 0 200 18" fill="none">
+      <path d="M 0 9 L 70 9 M 130 9 L 200 9" stroke="currentColor" stroke-width="1"/>
+      <circle cx="100" cy="9" r="3" fill="currentColor"/>
+      <circle cx="85"  cy="9" r="1.2" fill="currentColor"/>
+      <circle cx="115" cy="9" r="1.2" fill="currentColor"/>
+    </svg>
+  </div>
+
+  <p class="text-center italic" style="color: var(--muted); font-family: 'Fraunces', serif;">
+    End of tutorial.
+    Read the code next; it's shorter than this.
+  </p>
+  <p class="text-center text-xs mt-8" style="color: var(--muted); font-family: 'JetBrains Mono', monospace; letter-spacing: 0.1em;">
+    LEGAL DOC PROCESSOR · ENGINEERING HANDBOOK · VOL. 1
+  </p>
+</section>
+
+</main>
+</div>
+<!-- PART 7 ENDS — close out the HTML -->
+</body>
+</html>

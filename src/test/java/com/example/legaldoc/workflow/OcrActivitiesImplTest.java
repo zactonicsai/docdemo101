@@ -48,7 +48,12 @@ class OcrActivitiesImplTest {
         PageRef out = activity.ocrPageImages(ref, "tmp/d/f/");
 
         assertThat(out).isSameAs(ref);
-        verify(s3, never()).downloadFileAsBytes(anyString());
+        try {
+            verify(s3, never()).downloadFileAsBytes(anyString());
+        } catch (IOException e) {
+            // TODO Auto-generated catch block
+            e.printStackTrace();
+        }
     }
 
     @Test

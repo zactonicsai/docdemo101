@@ -15,16 +15,20 @@ import java.io.IOException;
 /**
  * Thin wrapper around Tess4J (native Tesseract via JNA).
  *
- * <p>This service is <b>fail-soft</b>: if the native tesseract library, the
+ * <p>
+ * This service is <b>fail-soft</b>: if the native tesseract library, the
  * tessdata directory, or the requested language pack is missing, the first
  * OCR call will catch the error, log a one-time warning, and every subsequent
  * call returns an empty string. The rest of the pipeline continues to run,
  * documents are indexed without OCR text, and the deploy isn't blocked on a
- * missing native dependency.</p>
+ * missing native dependency.
+ * </p>
  *
- * <p>Tess4J's {@link Tesseract} is not thread-safe; we construct a fresh
+ * <p>
+ * Tess4J's {@link Tesseract} is not thread-safe; we construct a fresh
  * instance per call. This is cheap compared to the OCR itself (hundreds of
- * ms to several seconds per image).</p>
+ * ms to several seconds per image).
+ * </p>
  */
 @Service
 @Slf4j
@@ -67,7 +71,8 @@ public class OcrService {
      * failure (missing native lib, unreadable image, Tesseract error, etc.).
      */
     public String ocrImage(byte[] imageBytes) {
-        if (!enabled || nativeBroken) return "";
+        if (!enabled || nativeBroken)
+            return "";
         if (imageBytes == null || imageBytes.length < minImageBytes) {
             log.debug("Skipping OCR: image below min size ({} bytes)",
                     imageBytes == null ? 0 : imageBytes.length);
@@ -91,6 +96,11 @@ public class OcrService {
             tess.setDatapath(datapath);
         }
         tess.setLanguage(language);
+
+        tess.setOcrEngineMode(1); // 1 = LSTM (best)
+
+        // 🔥 PAGE SEGMENTATION MODE (critical)
+        tess.setPageSegMode(6); // 6 = uniform block of text (best general)
 
         try {
             String text = tess.doOCR(img);
